@@ -1,7 +1,7 @@
 <template>
   <Transition name="popup-fade">
     <div v-if="visible" class="popup-overlay">
-      <div class="popup" :style="{ top: position.y + 'px', left: position.x + 'px' }" @click="handlePopupClick">
+      <div class="popup" :style="{ top: position.y + 'px', left: position.x + 'px' }" @mousedown="handlePopupMouseDown">
         <!-- Header -->
         <div class="popup-header">
           <span class="popup-title">修改</span>
@@ -170,17 +170,27 @@ export default {
         this.valueHostEls[index] = el
       }
     },
-    handlePopupClick(e) {
+    handlePopupMouseDown(e) {
       const host = e.target.closest('.formula-host')
       if (host && host._fbx) {
-        // clicked on a formula host — activate it
+        e.preventDefault() // prevent browser from placing cursor at click point
         if (this.activeFbx && this.activeFbx !== host._fbx) {
           this.activeFbx.endSelectMode()
+        }
+        // focus and move cursor to end BEFORE startSelectMode reads the position
+        const editable = host.querySelector('[contenteditable="true"]') || host
+        if (editable.contentEditable === 'true') {
+          editable.focus()
+          const range = document.createRange()
+          const sel = window.getSelection()
+          range.selectNodeContents(editable)
+          range.collapse(false)
+          sel.removeAllRanges()
+          sel.addRange(range)
         }
         host._fbx.startSelectMode()
         this.activeFbx = host._fbx
       } else {
-        // clicked elsewhere — deactivate current
         if (this.activeFbx) {
           this.activeFbx.endSelectMode()
           this.activeFbx = null
