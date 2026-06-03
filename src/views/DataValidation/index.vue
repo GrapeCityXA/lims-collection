@@ -4,7 +4,7 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
-    <ValidationPopup :visible="showPopup" @close="showPopup = false" @confirm="handleConfirm" />
+    <ValidationPopup :visible="showPopup" :spread="spread" @close="showPopup = false" @confirm="handleConfirm" />
   </div>
 </template>
 
@@ -25,6 +25,7 @@ import "@grapecity-software/spread-sheets-io";
 import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
+import { markRaw } from "vue";
 
 import ValidationPopup from './popup.vue'
 
@@ -65,7 +66,8 @@ export default {
       styleInfo: {
         height: "100vh",
         width: "100vw"
-      }
+      },
+      spread: null
     }
   },
   methods: {
@@ -73,6 +75,7 @@ export default {
       designer.setConfig(this.config)
       const spread = designer.getWorkbook()
       const sheet = spread.getActiveSheet()
+      this.spread = markRaw(spread)
       sheet.setValue(0, 0, '数据校验 Demo')
     },
     handleConfirm(formData) {

@@ -1,7 +1,7 @@
 <template>
   <Transition name="popup-fade">
-    <div v-if="visible" class="popup-overlay" @mousedown.self="$emit('close')">
-      <div class="popup" :style="{ top: position.y + 'px', left: position.x + 'px' }">
+    <div v-if="visible" class="popup-overlay">
+      <div class="popup" :style="{ top: position.y + 'px', left: position.x + 'px' }" @click="handlePopupClick">
         <!-- Header -->
         <div class="popup-header">
           <span class="popup-title">修改</span>
@@ -14,7 +14,7 @@
           <div class="form-row">
             <label>单元格位置：</label>
             <div class="input-wrap">
-              <input v-model="form.cellPosition" class="formula-input" />
+              <div ref="cellPositionHost" class="formula-host"></div>
             </div>
           </div>
 
@@ -34,11 +34,11 @@
               <div v-for="(item, index) in form.values" :key="index" class="value-row">
                 <span class="value-label">值({{ valueLabel(index) }})：</span>
                 <div class="input-wrap">
-                  <input v-model="form.values[index]" class="formula-input" />
+                  <div :ref="el => setValueHost(el, index)" class="formula-host"></div>
                 </div>
                 <button v-if="form.values.length > 1" class="delete-btn" @click="removeValue(index)" title="删除值">
                   <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" />
                   </svg>
                 </button>
               </div>
@@ -59,7 +59,7 @@
               <span>条件设置</span>
               <span class="help-icon" title="帮助">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="7" stroke="#bbb" stroke-width="1.2"/>
+                  <circle cx="8" cy="8" r="7" stroke="#bbb" stroke-width="1.2" />
                   <text x="8" y="12" text-anchor="middle" fill="#bbb" font-size="11" font-weight="bold">?</text>
                 </svg>
               </span>
@@ -70,7 +70,7 @@
                 <input v-model="form.conditions[index]" class="condition-input" />
                 <button class="delete-btn" @click="removeCondition(index)" title="删除条件">
                   <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" />
                   </svg>
                 </button>
               </div>
@@ -107,12 +107,19 @@
 </template>
 
 <script>
+import "@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css";
+import * as GC from "@grapecity-software/spread-sheets";
+import { markRaw } from "vue";
 export default {
   name: 'ValidationPopup',
   props: {
     visible: {
       type: Boolean,
       default: false,
+    },
+    spread: {
+      type: Object,
+      default: null,
     },
   },
   emits: ['close', 'confirm'],
@@ -135,16 +142,98 @@ export default {
         formula: '1 || (2 && 3)',
         message: 'xxxx已经超过了0.002',
       },
+      // FormulaTextBox instances
+      cellPositionFbx: null,
+      valueFbxList: [],
+      valueHostEls: {},
+      activeFbx: null,
     }
   },
   watch: {
     visible(val) {
       if (val) {
         this.centerPopup()
+        this.$nextTick(() => {
+          this.initFormulaTextBoxes()
+        })
+      } else {
+        this.destroyFormulaTextBoxes()
       }
     },
   },
+  beforeUnmount() {
+    this.destroyFormulaTextBoxes()
+  },
   methods: {
+    setValueHost(el, index) {
+      if (el) {
+        this.valueHostEls[index] = el
+      }
+    },
+    handlePopupClick(e) {
+      const host = e.target.closest('.formula-host')
+      if (host && host._fbx) {
+        // clicked on a formula host — activate it
+        if (this.activeFbx && this.activeFbx !== host._fbx) {
+          this.activeFbx.endSelectMode()
+        }
+        host._fbx.startSelectMode()
+        this.activeFbx = host._fbx
+      } else {
+        // clicked elsewhere — deactivate current
+        if (this.activeFbx) {
+          this.activeFbx.endSelectMode()
+          this.activeFbx = null
+        }
+      }
+    },
+    createFbx(host, text) {
+      host.innerHTML = ''
+      const fbx = markRaw(new GC.Spread.Sheets.FormulaTextBox.FormulaTextBox(host, { rangeSelectMode: true }))
+      fbx.workbook(this.spread)
+      if (text) fbx.text(text)
+      host._fbx = fbx
+      return fbx
+    },
+    initFormulaTextBoxes() {
+      if (!this.spread) return
+      // 单元格位置
+      const cellHost = this.$refs.cellPositionHost
+      if (cellHost && !this.cellPositionFbx) {
+        this.cellPositionFbx = this.createFbx(cellHost, this.form.cellPosition)
+      }
+
+      // 标准规范值
+      this.destroyValueFbxList()
+      this.$nextTick(() => {
+        this.form.values.forEach((val, index) => {
+          const host = this.valueHostEls[index]
+          if (host) {
+            this.valueFbxList[index] = this.createFbx(host, val)
+          }
+        })
+      })
+    },
+    destroyValueFbxList() {
+      this.valueFbxList.forEach(fbx => {
+        if (fbx) fbx.destroy()
+      })
+      Object.values(this.valueHostEls).forEach(host => {
+        if (host) host._fbx = null
+      })
+      this.valueFbxList = []
+    },
+    destroyFormulaTextBoxes() {
+      if (this.cellPositionFbx) {
+        const cellHost = this.$refs.cellPositionHost
+        if (cellHost) cellHost._fbx = null
+        this.cellPositionFbx.destroy()
+        this.cellPositionFbx = null
+      }
+      this.activeFbx = null
+      this.destroyValueFbxList()
+      this.valueHostEls = {}
+    },
     centerPopup() {
       const popupWidth = 600
       const popupHeight = 520
@@ -159,9 +248,26 @@ export default {
     addValue() {
       const nextLabel = this.valueLabel(this.form.values.length)
       this.form.values.push(`值(${nextLabel})`)
+      this.$nextTick(() => {
+        const index = this.form.values.length - 1
+        const host = this.valueHostEls[index]
+        if (host && this.spread) {
+          this.valueFbxList[index] = this.createFbx(host, '')
+        }
+      })
     },
     removeValue(index) {
       this.form.values.splice(index, 1)
+      this.destroyValueFbxList()
+      this.valueHostEls = {}
+      this.$nextTick(() => {
+        this.form.values.forEach((val, i) => {
+          const host = this.valueHostEls[i]
+          if (host && this.spread) {
+            this.valueFbxList[i] = this.createFbx(host, val)
+          }
+        })
+      })
     },
     addCondition() {
       this.form.conditions.push('')
@@ -169,8 +275,19 @@ export default {
     removeCondition(index) {
       this.form.conditions.splice(index, 1)
     },
+    collectFormData() {
+      return {
+        cellPosition: this.cellPositionFbx ? this.cellPositionFbx.text() : this.form.cellPosition,
+        ruleName: this.form.ruleName,
+        values: this.valueFbxList.map(fbx => fbx ? fbx.text() : ''),
+        conditions: [...this.form.conditions],
+        formula: this.form.formula,
+        message: this.form.message,
+      }
+    },
     handleConfirm() {
-      this.$emit('confirm', { ...this.form })
+      const formData = this.collectFormData()
+      this.$emit('confirm', formData)
       this.$emit('close')
     },
   },
@@ -244,7 +361,7 @@ export default {
   margin-bottom: 12px;
 }
 
-.form-row > label {
+.form-row>label {
   flex-shrink: 0;
   width: 80px;
   font-size: 13px;
@@ -268,7 +385,7 @@ export default {
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
 }
 
-/* Formula input with icon */
+/* FormulaTextBox host */
 .input-wrap {
   flex: 1;
   display: flex;
@@ -284,33 +401,14 @@ export default {
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
 }
 
-.formula-input {
-  flex: 1;
-  height: 32px;
-  padding: 0 10px;
-  border: none;
-  font-size: 13px;
-  color: #1890ff;
-  outline: none;
-  background: transparent;
-}
-
-.input-icon {
-  flex-shrink: 0;
+.formula-host {
+  width: 100%;
+  min-height: 32px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  cursor: pointer;
-  background: #f8f9fb;
-  border-left: 1px solid #d9d9d9;
-  transition: background 0.2s;
+  font-size: 12px;
 }
 
-.input-icon:hover {
-  background: #e8f4ff;
-}
 
 /* Section divider */
 .section-divider {
@@ -453,14 +551,6 @@ export default {
 
 .link-btn:hover {
   color: #40a9ff;
-}
-
-.link-btn-danger {
-  color: #ff4d4f;
-}
-
-.link-btn-danger:hover {
-  color: #ff7875;
 }
 
 .plus-icon {
