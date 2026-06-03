@@ -1,0 +1,44 @@
+{
+  "name": "lims-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@grapecity-software/spread-sheets-designer": "19.1.0",
+    "@grapecity-software/spread-sheets-designer-resources-cn": "19.1.0",
+    "@grapecity-software/spread-sheets-designer-vue": "19.1.0",
+    "@grapecity-software/spread-sheets": "19.1.0",
+    "@grapecity-software/spread-sheets-resources-zh": "19.1.0",
+    "@grapecity-software/spread-sheets-barcode": "19.1.0",
+    "@grapecity-software/spread-sheets-languagepackages": "19.1.0",
+    "@grapecity-software/spread-sheets-print": "19.1.0",
+    "@grapecity-software/spread-sheets-pdf": "19.1.0",
+    "@grapecity-software/spread-sheets-shapes": "19.1.0",
+    "@grapecity-software/spread-sheets-charts": "19.1.0",
+    "@grapecity-software/spread-sheets-datacharts-addon": "19.1.0",
+    "@grapecity-software/spread-sheets-slicers": "19.1.0",
+    "@grapecity-software/spread-sheets-formula-panel": "19.1.0",
+    "@grapecity-software/spread-sheets-io": "19.1.0",
+    "@grapecity-software/spread-sheets-pivot-addon": "19.1.0",
+    "@grapecity-software/spread-sheets-tablesheet": "19.1.0",
+    "@grapecity-software/spread-sheets-ganttsheet": "19.1.0",
+    "@grapecity-software/spread-sheets-reportsheet-addon": "19.1.0",
+    "@grapecity-software/spread-sheets-vue": "19.1.0",
+    "@grapecity-software/js-collaboration-client": "19.1.0",
+    "@grapecity-software/js-collaboration-ot-client": "19.1.0",
+    "@grapecity-software/js-collaboration-presence-client": "19.1.0",
+    "@grapecity-software/spread-sheets-collaboration-addon": "19.1.0",
+    "@grapecity-software/spread-sheets-collaboration-client": "19.1.0",
+    "vue": "^3.5.35",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.7",
+    "vite": "^8.0.16"
+  }
+}
