@@ -15,13 +15,6 @@
             <label>单元格位置：</label>
             <div class="input-wrap">
               <input v-model="form.cellPosition" class="formula-input" />
-              <span class="input-icon" title="选取单元格">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <rect x="1" y="1" width="14" height="14" rx="2" stroke="#1890ff" stroke-width="1.2"/>
-                  <line x1="1" y1="5.5" x2="15" y2="5.5" stroke="#1890ff" stroke-width="1"/>
-                  <line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#1890ff" stroke-width="1"/>
-                </svg>
-              </span>
             </div>
           </div>
 
@@ -42,22 +35,17 @@
                 <span class="value-label">值({{ valueLabel(index) }})：</span>
                 <div class="input-wrap">
                   <input v-model="form.values[index]" class="formula-input" />
-                  <span class="input-icon" title="选取单元格">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                      <rect x="1" y="1" width="14" height="14" rx="2" stroke="#1890ff" stroke-width="1.2"/>
-                      <line x1="1" y1="5.5" x2="15" y2="5.5" stroke="#1890ff" stroke-width="1"/>
-                      <line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#1890ff" stroke-width="1"/>
-                    </svg>
-                  </span>
                 </div>
+                <button v-if="form.values.length > 1" class="delete-btn" @click="removeValue(index)" title="删除值">
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </button>
               </div>
             </div>
             <div class="value-actions">
               <button class="link-btn" @click="addValue">
                 <span class="plus-icon">+</span> 添加值
-              </button>
-              <button v-if="form.values.length > 1" class="link-btn link-btn-danger" @click="removeValue">
-                <span class="plus-icon">−</span> 删除值
               </button>
             </div>
           </div>
@@ -158,7 +146,7 @@ export default {
   },
   methods: {
     centerPopup() {
-      const popupWidth = 420
+      const popupWidth = 600
       const popupHeight = 520
       this.position = {
         x: Math.max(20, (window.innerWidth - popupWidth) / 2),
@@ -172,10 +160,8 @@ export default {
       const nextLabel = this.valueLabel(this.form.values.length)
       this.form.values.push(`值(${nextLabel})`)
     },
-    removeValue() {
-      if (this.form.values.length > 1) {
-        this.form.values.pop()
-      }
+    removeValue(index) {
+      this.form.values.splice(index, 1)
     },
     addCondition() {
       this.form.conditions.push('')
@@ -199,11 +185,13 @@ export default {
   right: 0;
   bottom: 0;
   z-index: 2000;
+  pointer-events: none;
 }
 
 .popup {
   position: absolute;
-  width: 420px;
+  width: 600px;
+  pointer-events: auto;
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 6px 30px rgba(0, 0, 0, 0.15), 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -366,12 +354,17 @@ export default {
 /* Values list */
 .values-list {
   margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .value-row {
   display: flex;
   align-items: center;
-  margin-bottom: 8px;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .value-label {
