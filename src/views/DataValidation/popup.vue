@@ -121,26 +121,22 @@ export default {
       type: Object,
       default: null,
     },
+    initialData: {
+      type: Object,
+      default: null,
+    },
   },
   emits: ['close', 'confirm'],
   data() {
     return {
       position: { x: 0, y: 0 },
       form: {
-        cellPosition: '=筛分（水洗法）!BN10',
-        ruleName: '超差提醒1',
-        values: [
-          '=筛分（水洗法）!BH9',
-          '=筛分（水洗法）!BH10',
-          '=筛分（水洗法）!BH11',
-        ],
-        conditions: [
-          'b-a>11',
-          'abs(a-b)*0.5>3',
-          'c+b>=25',
-        ],
-        formula: '1 || (2 && 3)',
-        message: 'xxxx已经超过了0.002',
+        cellPosition: '',
+        ruleName: '',
+        values: [''],
+        conditions: [''],
+        formula: '',
+        message: '',
       },
       // FormulaTextBox instances
       cellPositionFbx: null,
@@ -152,6 +148,28 @@ export default {
   watch: {
     visible(val) {
       if (val) {
+        // Apply initialData if provided
+        if (this.initialData) {
+          this.form = {
+            cellPosition: this.initialData.cellPosition || '',
+            ruleName: this.initialData.ruleName || '',
+            values: this.initialData.values && this.initialData.values.length > 0
+              ? [...this.initialData.values] : [''],
+            conditions: this.initialData.conditions && this.initialData.conditions.length > 0
+              ? [...this.initialData.conditions] : [''],
+            formula: this.initialData.formula || '',
+            message: this.initialData.message || '',
+          }
+        } else {
+          this.form = {
+            cellPosition: '',
+            ruleName: '',
+            values: [''],
+            conditions: [''],
+            formula: '',
+            message: '',
+          }
+        }
         this.centerPopup()
         this.$nextTick(() => {
           this.initFormulaTextBoxes()

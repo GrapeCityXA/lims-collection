@@ -4,7 +4,7 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
-    <ValidationPopup :visible="showPopup" :spread="spread" @close="showPopup = false" @confirm="handleConfirm" />
+    <ValidationPopup :visible="showPopup" :spread="spread" :initialData="currentRuleData" @close="showPopup = false" @confirm="handleConfirm" />
   </div>
 </template>
 
@@ -53,6 +53,28 @@ export default {
       iconClass: "show-popup-icon",
       bigButton: true,
       execute: () => {
+        this.currentRuleData = null
+        // Look up saved rule for the active cell
+        if (this.spread) {
+          const sheet = this.spread.getActiveSheet()
+          const row = sheet.getActiveRowIndex()
+          const col = sheet.getActiveColumnIndex()
+          const sheetName = sheet.name()
+          const cellRef = sheetName + '!' + this.indexToColumnLabel(col) + (row + 1)
+          if (this.validationRules[cellRef]) {
+            this.currentRuleData = this.validationRules[cellRef]
+          } else {
+            // Provide default with the active cell position pre-filled
+            this.currentRuleData = {
+              cellPosition: '=' + cellRef,
+              ruleName: '',
+              values: [''],
+              conditions: [''],
+              formula: '',
+              message: '',
+            }
+          }
+        }
         this.showPopup = true;
       }
     }
@@ -67,7 +89,9 @@ export default {
         height: "100vh",
         width: "100vw"
       },
-      spread: null
+      spread: null,
+      validationRules: {},  // keyed by cell reference string like "Sheet1!A3"
+      currentRuleData: null,  // data to pre-fill popup
     }
   },
   methods: {
@@ -84,6 +108,11 @@ export default {
       if (!this.spread) return
 
       const { cellPosition, values, conditions, formula, message } = formData
+
+      // Save rule for later restoration
+      let key = cellPosition
+      if (key.startsWith('=')) key = key.substring(1)
+      this.validationRules[key] = { ...formData, values: [...values], conditions: [...conditions] }
       const sheet = this.spread.getActiveSheet()
 
       // 1. Parse cellPosition to get row/col (e.g. "=Sheet1!A2" → {row:1, col:0})
@@ -110,9 +139,24 @@ export default {
       const dv = GC.Spread.Sheets.DataValidation.createFormulaValidator(finalFormula)
       dv.showErrorMessage(true)
       dv.errorMessage(message || '数据校验未通过')
+      dv.errorStyle(GC.Spread.Sheets.DataValidation.ErrorStyle.warning);
       dv.showInputMessage(true)
       dv.inputMessage(`规则: ${formData.ruleName || ''}`)
       sheet.setDataValidator(target.row, target.col, dv)
+    },
+
+    /**
+     * Convert a zero-based column index to a column label, e.g. 0 → "A", 25 → "Z", 26 → "AA"
+     */
+    indexToColumnLabel(col) {
+      let label = ''
+      let n = col + 1
+      while (n > 0) {
+        n--
+        label = String.fromCharCode(65 + (n % 26)) + label
+        n = Math.floor(n / 26)
+      }
+      return label
     },
 
     /**
