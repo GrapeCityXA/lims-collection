@@ -77,9 +77,159 @@ export default {
       const sheet = spread.getActiveSheet()
       this.spread = markRaw(spread)
       sheet.setValue(0, 0, '数据校验 Demo')
+      window.spread = spread
     },
     handleConfirm(formData) {
       console.log('确认数据校验规则：', formData)
+      if (!this.spread) return
+
+      const { cellPosition, values, conditions, formula, message } = formData
+      const sheet = this.spread.getActiveSheet()
+
+      // 1. Parse cellPosition to get row/col (e.g. "=Sheet1!A2" → {row:1, col:0})
+      const target = this.parseCellReference(cellPosition)
+      if (!target) return
+
+      // 2. Build variable map: a → values[0] (without leading "="), b → values[1], etc.
+      const varMap = {}
+      values.forEach((val, i) => {
+        const varName = String.fromCharCode(97 + i) // a, b, c, ...
+        varMap[varName] = val.startsWith('=') ? val.substring(1) : val
+      })
+
+      // 3. Expand each condition: replace a,b,c... with cell refs, keep functions like abs()
+      const expandedConditions = conditions.map(cond => {
+        return this.expandCondition(cond, varMap)
+      })
+
+      // 4. Build final formula: replace 1,2,3... with expanded conditions, || → OR, && → AND
+      const finalFormula = this.buildFinalFormula(formula, expandedConditions)
+      // 5. Create formula validator and apply
+      this.spread.options.highlightInvalidData = true
+      console.log(finalFormula)
+      const dv = GC.Spread.Sheets.DataValidation.createFormulaValidator(finalFormula)
+      dv.showErrorMessage(true)
+      dv.errorMessage(message || '数据校验未通过')
+      dv.showInputMessage(true)
+      dv.inputMessage(`规则: ${formData.ruleName || ''}`)
+      sheet.setDataValidator(target.row, target.col, dv)
+    },
+
+    /**
+     * Parse a cell reference like "=Sheet1!A2" or "=A2" into {row, col}
+     */
+    parseCellReference(ref) {
+      if (!ref) return null
+      let formula = ref.startsWith('=') ? ref.substring(1) : ref
+      // Remove sheet name if present: "Sheet1!A2" → "A2"
+      const bangIndex = formula.lastIndexOf('!')
+      if (bangIndex >= 0) {
+        formula = formula.substring(bangIndex + 1)
+      }
+      // Parse A1 notation: letters = column, digits = row
+      const match = formula.match(/^([A-Z]+)(\d+)$/i)
+      if (!match) return null
+      const colStr = match[1].toUpperCase()
+      const rowNum = parseInt(match[2], 10)
+      let col = 0
+      for (let i = 0; i < colStr.length; i++) {
+        col = col * 26 + (colStr.charCodeAt(i) - 64)
+      }
+      return { row: rowNum - 1, col: col - 1 }
+    },
+
+    /**
+     * Replace single-letter variables (a,b,c...) with their cell references,
+     * preserving function names like abs, round, etc.
+     */
+    expandCondition(condition, varMap) {
+      // Match single lowercase letters that are NOT part of a longer word (function names)
+      return condition.replace(/\b([a-z])\b/g, (match, letter) => {
+        if (varMap[letter] !== undefined) {
+          return '(' + varMap[letter] + ')'
+        }
+        return match
+      })
+    },
+
+    /**
+     * Build the final SpreadJS formula from the user's formula and expanded conditions.
+     * e.g. "1 || (2 && 3)" with conditions → "OR((cond1), AND((cond2), (cond3)))"
+     */
+    buildFinalFormula(formula, expandedConditions) {
+      const orGroups = this.splitOperators(formula, '||')
+      const orParts = orGroups.map(group => {
+        group = this.stripOuterParens(group)
+        const andGroups = this.splitOperators(group, '&&')
+        const andParts = andGroups.map(item => {
+          item = this.stripOuterParens(item)
+          const idx = parseInt(item.trim(), 10) - 1
+          if (idx >= 0 && idx < expandedConditions.length) {
+            return '(' + expandedConditions[idx] + ')'
+          }
+          return item.trim()
+        })
+        if (andParts.length > 1) {
+          return 'AND(' + andParts.join(',') + ')'
+        }
+        return andParts[0]
+      })
+
+      if (orParts.length > 1) {
+        return 'OR(' + orParts.join(',') + ')'
+      }
+      return orParts[0]
+    },
+
+    /**
+     * Strip matching outer parentheses from a string, e.g. "(2 && 3)" → "2 && 3"
+     */
+    stripOuterParens(str) {
+      str = str.trim()
+      while (str.startsWith('(') && str.endsWith(')')) {
+        let depth = 0
+        let matched = true
+        for (let i = 0; i < str.length; i++) {
+          if (str[i] === '(') depth++
+          else if (str[i] === ')') depth--
+          if (depth === 0 && i < str.length - 1) {
+            matched = false
+            break
+          }
+        }
+        if (matched) {
+          str = str.substring(1, str.length - 1).trim()
+        } else {
+          break
+        }
+      }
+      return str
+    },
+
+    /**
+     * Split a formula string by operator (|| or &&), respecting parentheses
+     */
+    splitOperators(str, operator) {
+      const parts = []
+      let depth = 0
+      let current = ''
+      let i = 0
+      while (i < str.length) {
+        if (str[i] === '(') depth++
+        else if (str[i] === ')') depth--
+        if (depth === 0 && str.substring(i, i + operator.length) === operator) {
+          parts.push(current.trim())
+          current = ''
+          i += operator.length
+          continue
+        }
+        current += str[i]
+        i++
+      }
+      if (current.trim()) {
+        parts.push(current.trim())
+      }
+      return parts
     },
   },
 }
