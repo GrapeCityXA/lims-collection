@@ -4,7 +4,48 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
-  
+    <transition name="sidebar-slide">
+      <div class="audit-sidebar" v-show="sidebarVisible">
+        <div class="sidebar-header">
+          <h3>操作留痕</h3>
+          <button class="close-btn" @click="sidebarVisible = false">&times;</button>
+        </div>
+        <div class="sidebar-body">
+          <!-- Initial version -->
+          <div class="record-item" :class="{ active: historyRecords.length === 0 }">
+            <div class="record-header">
+              <span class="version-badge">初始版本</span>
+              <span class="record-time">{{ initialTime }}</span>
+            </div>
+            <div class="record-desc">文档初始状态</div>
+            <span class="current-tag" v-if="historyRecords.length === 0">当前</span>
+            <button class="restore-btn" @click="restoreVersion(-1)" v-else>还原到此版本</button>
+          </div>
+          <!-- Change records -->
+          <div class="record-item"
+               v-for="(record, index) in historyRecords"
+               :key="record.id"
+               :class="{ active: index === historyRecords.length - 1 }">
+            <div class="record-header">
+              <span class="version-badge">版本 {{ index + 1 }}</span>
+              <span class="record-time">{{ record.time }}</span>
+            </div>
+            <div class="record-desc">{{ record.description }}</div>
+            <div class="record-detail" v-if="record.detail">{{ record.detail }}</div>
+            <span class="current-tag" v-if="index === historyRecords.length - 1">当前</span>
+            <button class="restore-btn" @click="restoreVersion(index)" v-else>还原到此版本</button>
+          </div>
+          <!-- Empty hint -->
+          <div class="empty-hint" v-if="historyRecords.length === 0">
+            <p>暂无操作记录</p>
+            <p class="sub">编辑表格后，所有操作将被自动记录</p>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          共 {{ historyRecords.length }} 条操作记录
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -28,6 +69,93 @@ import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 
+// OpType 枚举值 → 中文名称映射
+const OP_TYPE_NAMES = {
+  1: '新增工作表', 2: '删除工作表', 3: '清空工作表', 4: '重排工作表',
+  6: '切换活动工作表', 7: '设置工作簿选项',
+  8: '添加命名样式', 9: '删除命名样式',
+  12: '添加自定义主题', 13: '删除自定义主题', 14: '更新自定义主题',
+  27: '重命名工作表',
+  28: '修改单元格', 29: '设置自定义名称', 30: '设置Sheet范围名称',
+  33: '插入行', 34: '删除行',
+  35: '合并单元格', 36: '取消合并', 37: '更新合并',
+  39: '插入列', 40: '删除列',
+  41: '设置行数', 42: '设置列数',
+  43: '设置冻结', 45: '调整行高列宽',
+  46: '缩放', 47: '设置轴选项', 48: '设置工作表选项',
+  101: '添加外部引用', 102: '更新外部引用',
+  112: '更新排序状态',
+  124: '更新筛选排序', 125: '更新筛选按钮', 126: '更新筛选范围', 128: '更新筛选数据',
+  161: '添加批注', 162: '删除批注', 163: '更新批注',
+  201: '添加形状', 202: '删除形状',
+  204: '更新形状属性', 205: '更新形状公式', 206: '更新形状变换',
+  251: '添加透视缓存', 253: '更新透视缓存',
+  271: '添加透视表', 273: '更新透视表布局',
+  275: '添加透视字段', 277: '更新透视表选项',
+  301: '添加条件格式', 302: '更新条件格式', 303: '删除条件格式',
+  311: '添加自动合并',
+  321: '添加迷你图组', 323: '更新迷你图组', 331: '更新迷你图',
+  351: '添加单元格状态',
+  361: '添加数据验证', 362: '删除数据验证',
+  371: '添加表格', 372: '删除表格',
+  391: '添加切片器', 394: '添加透视切片器',
+};
+
+function getOpTypeName(type) {
+  return OP_TYPE_NAMES[type] || `操作(${type})`;
+}
+
+function toCellRef(row, col) {
+  let colStr = '';
+  let c = col;
+  while (c >= 0) {
+    colStr = String.fromCharCode(65 + (c % 26)) + colStr;
+    c = Math.floor(c / 26) - 1;
+  }
+  return colStr + (row + 1);
+}
+
+function formatTime(date) {
+  return date.toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function describeChangeSet(changeSet) {
+  const ops = changeSet.ops || [];
+  if (ops.length === 0) return '未知操作';
+  const typeCounts = {};
+  ops.forEach(op => {
+    const name = getOpTypeName(op.type);
+    typeCounts[name] = (typeCounts[name] || 0) + 1;
+  });
+  const parts = Object.entries(typeCounts).map(([name, count]) =>
+    count > 1 ? `${name} x${count}` : name
+  );
+  if (parts.length <= 3) return parts.join('、');
+  return parts.slice(0, 3).join('、') + '...';
+}
+
+function getChangeDetail(changeSet) {
+  const ops = changeSet.ops || [];
+  if (ops.length === 0) return '';
+  const details = [];
+  for (let i = 0; i < Math.min(ops.length, 5); i++) {
+    const op = ops[i];
+    let d = getOpTypeName(op.type);
+    if (op.row !== undefined && op.col !== undefined) {
+      d += ' ' + toCellRef(op.row, op.col);
+    }
+    details.push(d);
+  }
+  let result = details.join('；');
+  if (ops.length > 5) result += `；等共${ops.length}项`;
+  return result;
+}
+
 export default {
   name: 'AuditTrail',
   data() {
@@ -38,50 +166,306 @@ export default {
       buttonGroups: [{
         label: "操作留痕",
         commandGroup: {
-          commands: ["showPopup"]
+          commands: ["showAuditPanel"]
         }
       }]
-    }
-    config.ribbon.push(customFileMenu)
+    };
+    config.ribbon.push(customFileMenu);
 
-    // 实现显示弹窗的命令
-    let showPopup = {
+    let showAuditPanel = {
       text: "历史版本",
-      commandName: "showPopup",
+      commandName: "showAuditPanel",
       iconClass: "show-popup-icon",
       bigButton: true,
-      execute: () => {       
-        this.showPopup = true;
+      execute: () => {
+        this.sidebarVisible = !this.sidebarVisible;
       }
-    }
+    };
     if (!config.commandMap) {
       config.commandMap = {};
     }
-    config.commandMap["showPopup"] = showPopup;
+    config.commandMap["showAuditPanel"] = showAuditPanel;
+
     return {
-      config: config,
+      config,
       styleInfo: {
         height: "100vh",
-        width: "100vw"
+        width: "100vw",
       },
       spread: null,
-    }
+      sidebarVisible: false,
+      historyRecords: [],
+      isRestoring: false,
+      initialSnapshot: null,
+      initialTime: '',
+      recordIdCounter: 0,
+    };
   },
   methods: {
     initDesigner(designer) {
-      designer.setConfig(this.config)
-      const spread = designer.getWorkbook()
-      const sheet = spread.getActiveSheet()
-      this.spread = markRaw(spread)
-      sheet.setValue(0, 0, '操作留痕 Demo')
-      window.spread = spread
+      designer.setConfig(this.config);
+      const spread = designer.getWorkbook();
+      this.spread = markRaw(spread);
+
+      // 设置示例数据
+      const sheet = spread.getActiveSheet();
+      sheet.suspendPaint();
+      sheet.setColumnCount(6);
+      sheet.setRowCount(8);
+
+      // 表头
+      const headers = ['样品编号', '检测项目', '检测结果', '单位', '检测人', '检测日期'];
+      headers.forEach((h, i) => sheet.setValue(0, i, h));
+
+      // 示例 LIMS 数据
+      const rows = [
+        ['S001', 'pH值', '7.2', '—', '张三', '2024-01-15'],
+        ['S002', '温度', '25.3', '°C', '李四', '2024-01-15'],
+        ['S003', '湿度', '65.0', '%', '王五', '2024-01-16'],
+        ['S004', '电导率', '1.25', 'mS/cm', '张三', '2024-01-16'],
+        ['S005', '溶解氧', '8.1', 'mg/L', '李四', '2024-01-17'],
+      ];
+      rows.forEach((row, r) => {
+        row.forEach((val, c) => sheet.setValue(r + 1, c, val));
+      });
+      sheet.resumePaint();
+
+      // 初始化快照（在设置完示例数据之后）
+      this.initialSnapshot = spread.collaboration.toSnapshot();
+      this.initialTime = formatTime(new Date());
+
+      // 监听变更集
+      spread.collaboration.onChangeSet((changeSet) => {
+        if (this.isRestoring) return;
+
+        this.historyRecords.push({
+          id: ++this.recordIdCounter,
+          time: formatTime(new Date()),
+          description: describeChangeSet(changeSet),
+          detail: getChangeDetail(changeSet),
+          // 深拷贝 changeset 以避免被内部机制修改
+          changeset: JSON.parse(JSON.stringify(changeSet)),
+        });
+      });
+
+      window.spread = spread;
+    },
+
+    restoreVersion(index) {
+      if (!this.spread) return;
+
+      this.isRestoring = true;
+
+      try {
+        this.spread.suspendPaint();
+
+        // 从初始快照恢复
+        this.spread.collaboration.fromSnapshot(
+          JSON.parse(JSON.stringify(this.initialSnapshot))
+        );
+
+        // 重放目标版本之前的所有 changeset
+        if (index >= 0) {
+          for (let i = 0; i <= index; i++) {
+            this.spread.collaboration.applyChangeSet(this.historyRecords[i].changeset);
+          }
+        }
+
+        // 截断历史记录到目标版本
+        this.historyRecords = this.historyRecords.slice(0, index + 1);
+      } catch (e) {
+        console.error('还原失败:', e);
+      } finally {
+        this.spread.resumePaint();
+      }
+
+      // 延迟关闭 restoring 标志，确保所有同步回调执行完毕
+      setTimeout(() => {
+        this.isRestoring = false;
+      }, 50);
     },
   },
-}
+};
 </script>
 
 <style>
 .show-popup-icon {
   background-image: url("../../assets/audit-trail.svg");
+}
+</style>
+
+<style scoped>
+.demo-page {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.spread-container {
+  width: 100%;
+  height: 100%;
+}
+
+/* ====== Sidebar ====== */
+.audit-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  background: #fff;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e8ecf1;
+  flex-shrink: 0;
+}
+
+.sidebar-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #999;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.close-btn:hover {
+  background: #f0f0f0;
+  color: #333;
+}
+
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.sidebar-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e8ecf1;
+  font-size: 13px;
+  color: #999;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ====== Record items ====== */
+.record-item {
+  padding: 12px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  border-left: 3px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.record-item:hover {
+  background: #f8f9fa;
+}
+
+.record-item.active {
+  border-left-color: #4CAF50;
+  background: #f1f8f4;
+}
+
+.record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.version-badge {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.record-time {
+  font-size: 12px;
+  color: #999;
+}
+
+.record-desc {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.record-detail {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 8px;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+.restore-btn {
+  font-size: 12px;
+  color: #1976D2;
+  background: none;
+  border: 1px solid #1976D2;
+  border-radius: 4px;
+  padding: 3px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.restore-btn:hover {
+  background: #1976D2;
+  color: #fff;
+}
+
+.current-tag {
+  display: inline-block;
+  font-size: 12px;
+  color: #4CAF50;
+  background: #E8F5E9;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.empty-hint {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+}
+
+.empty-hint p {
+  margin: 4px 0;
+}
+
+.empty-hint .sub {
+  font-size: 13px;
+  color: #bbb;
+}
+
+/* ====== Transition ====== */
+.sidebar-slide-enter-active,
+.sidebar-slide-leave-active {
+  transition: transform 0.3s ease;
+}
+
+.sidebar-slide-enter-from,
+.sidebar-slide-leave-to {
+  transform: translateX(100%);
 }
 </style>
