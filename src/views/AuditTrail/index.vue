@@ -25,7 +25,9 @@
           <div class="record-item"
                v-for="(record, index) in historyRecords"
                :key="record.id"
-               :class="{ active: index === historyRecords.length - 1 }">
+               :class="{ active: index === historyRecords.length - 1 }"
+               @mouseenter="highlightRecord(record)"
+               @mouseleave="clearHighlight">
             <div class="record-header">
               <span class="version-badge">版本 {{ index + 1 }}</span>
               <span class="record-time">{{ record.time }}</span>
@@ -105,14 +107,18 @@ function getOpTypeName(type) {
   return OP_TYPE_NAMES[type] || `操作(${type})`;
 }
 
-function toCellRef(row, col) {
-  let colStr = '';
+function toColRef(col) {
+  let s = '';
   let c = col;
   while (c >= 0) {
-    colStr = String.fromCharCode(65 + (c % 26)) + colStr;
+    s = String.fromCharCode(65 + (c % 26)) + s;
     c = Math.floor(c / 26) - 1;
   }
-  return colStr + (row + 1);
+  return s;
+}
+
+function toCellRef(row, col) {
+  return toColRef(col) + (row + 1);
 }
 
 function formatTime(date) {
@@ -124,36 +130,218 @@ function formatTime(date) {
   });
 }
 
+/**
+ * 根据操作类型和 ops 列表，提取具体位置描述。
+ * op 结构: { type, module, sheetId, target: { row, col, rowCount, colCount }, payload }
+ * 返回如 "A1、B2、C3" 或 "第3-5行" 或 null。
+ */
+function getOpLocation(type, ops) {
+  switch (type) {
+    case 28: { // setRange — 修改单元格
+      const cells = [];
+      ops.forEach(op => {
+        const t = op.target;
+        if (t && t.row !== undefined && t.col !== undefined) {
+          const ref = toCellRef(t.row, t.col);
+          const val = op.payload && op.payload.rangeData && op.payload.rangeData.value;
+          cells.push(val !== undefined && val !== null ? `${ref} → ${val}` : ref);
+        }
+      });
+      if (cells.length === 0) return null;
+      if (cells.length <= 6) return cells.join('、');
+      return cells.slice(0, 6).join('、') + `等${cells.length}个`;
+    }
+    case 33: // 插入行
+    case 34: { // 删除行
+      const items = ops.map(op => {
+        const t = op.target;
+        if (!t || t.row === undefined) return null;
+        const start = t.row + 1;
+        const count = t.rowCount || 1;
+        return count > 1 ? `第${start}-${start + count - 1}行` : `第${start}行`;
+      }).filter(Boolean);
+      return items.length > 0 ? items.join('、') : null;
+    }
+    case 39: // 插入列
+    case 40: { // 删除列
+      const items = ops.map(op => {
+        const t = op.target;
+        if (!t || t.col === undefined) return null;
+        const count = t.colCount || 1;
+        const start = toColRef(t.col);
+        return count > 1 ? `${start}-${toColRef(t.col + count - 1)}列` : `${start}列`;
+      }).filter(Boolean);
+      return items.length > 0 ? items.join('、') : null;
+    }
+    case 35: // 合并单元格
+    case 36: // 取消合并
+    case 37: { // 更新合并
+      const cells = [];
+      ops.forEach(op => {
+        const t = op.target;
+        if (t && t.row !== undefined && t.col !== undefined) {
+          cells.push(toCellRef(t.row, t.col));
+        }
+      });
+      return cells.length > 0 ? cells.join('、') : null;
+    }
+    case 45: { // 调整行高列宽
+      const items = [];
+      ops.forEach(op => {
+        const t = op.target;
+        if (!t) return;
+        if (t.row !== undefined) {
+          items.push(`第${t.row + 1}行`);
+        } else if (t.col !== undefined) {
+          items.push(`${toColRef(t.col)}列`);
+        }
+      });
+      return items.length > 0 ? items.join('、') : null;
+    }
+    case 43: { // 设置冻结
+      const items = ops.map(op => {
+        const t = op.target;
+        if (!t) return null;
+        const r = t.rowFrozenCount || t.frozenRowCount || 0;
+        const c = t.colFrozenCount || t.frozenColCount || 0;
+        if (r || c) return `冻结${r ? r + '行' : ''}${r && c ? '、' : ''}${c ? c + '列' : ''}`;
+        return null;
+      }).filter(Boolean);
+      return items.length > 0 ? items.join('、') : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * 生成带位置信息的变更集摘要。
+ * 如："修改单元格 A1、B2；在第3行插入2行"
+ */
 function describeChangeSet(changeSet) {
   const ops = changeSet.ops || [];
   if (ops.length === 0) return '未知操作';
-  const typeCounts = {};
+
+  // 按类型分组
+  const groups = {};
   ops.forEach(op => {
-    const name = getOpTypeName(op.type);
-    typeCounts[name] = (typeCounts[name] || 0) + 1;
+    const t = op.type;
+    if (!groups[t]) groups[t] = [];
+    groups[t].push(op);
   });
-  const parts = Object.entries(typeCounts).map(([name, count]) =>
-    count > 1 ? `${name} x${count}` : name
-  );
-  if (parts.length <= 3) return parts.join('、');
-  return parts.slice(0, 3).join('、') + '...';
+
+  const parts = [];
+  for (const [type, groupOps] of Object.entries(groups)) {
+    const t = Number(type);
+    const name = getOpTypeName(t);
+    const loc = getOpLocation(t, groupOps);
+    if (loc) {
+      parts.push(`${name} ${loc}`);
+    } else if (groupOps.length > 1) {
+      parts.push(`${name} x${groupOps.length}`);
+    } else {
+      parts.push(name);
+    }
+  }
+
+  return parts.join('；');
 }
 
+/**
+ * 补充详细信息：每个操作的逐条说明。
+ */
 function getChangeDetail(changeSet) {
   const ops = changeSet.ops || [];
-  if (ops.length === 0) return '';
+  if (ops.length <= 1) return '';
+
   const details = [];
-  for (let i = 0; i < Math.min(ops.length, 5); i++) {
+  for (let i = 0; i < Math.min(ops.length, 8); i++) {
     const op = ops[i];
+    const t = op.target || {};
     let d = getOpTypeName(op.type);
-    if (op.row !== undefined && op.col !== undefined) {
-      d += ' ' + toCellRef(op.row, op.col);
+    if (t.row !== undefined && t.col !== undefined) {
+      d += ' ' + toCellRef(t.row, t.col);
+    } else if (t.row !== undefined) {
+      d += ` 第${t.row + 1}行`;
+    } else if (t.col !== undefined) {
+      d += ` ${toColRef(t.col)}列`;
     }
     details.push(d);
   }
   let result = details.join('；');
-  if (ops.length > 5) result += `；等共${ops.length}项`;
+  if (ops.length > 8) result += `；等共${ops.length}项操作`;
+  else result += `；共${ops.length}项操作`;
   return result;
+}
+
+/**
+ * 从 changeset 中提取受影响的单元格区域，用于悬浮高亮。
+ * 返回 [{ row, col, rowCount, colCount }]，rowCount/colCount = -1 表示整行/整列。
+ */
+function getAffectedRanges(changeSet) {
+  const ops = changeSet.ops || [];
+  const ranges = [];
+
+  ops.forEach(op => {
+    const t = op.target;
+    if (!t) return;
+
+    switch (op.type) {
+      case 28: // 修改单元格
+        if (t.row !== undefined && t.col !== undefined) {
+          ranges.push({
+            row: t.row,
+            col: t.col,
+            rowCount: t.rowCount || 1,
+            colCount: t.colCount || 1,
+          });
+        }
+        break;
+      case 33: // 插入行
+      case 34: // 删除行
+        if (t.row !== undefined) {
+          ranges.push({
+            row: t.row,
+            col: 0,
+            rowCount: t.rowCount || 1,
+            colCount: -1,
+          });
+        }
+        break;
+      case 39: // 插入列
+      case 40: // 删除列
+        if (t.col !== undefined) {
+          ranges.push({
+            row: 0,
+            col: t.col,
+            rowCount: -1,
+            colCount: t.colCount || 1,
+          });
+        }
+        break;
+      case 35: // 合并单元格
+      case 36: // 取消合并
+      case 37: // 更新合并
+        if (t.row !== undefined && t.col !== undefined) {
+          ranges.push({
+            row: t.row,
+            col: t.col,
+            rowCount: t.rowCount || 1,
+            colCount: t.colCount || 1,
+          });
+        }
+        break;
+      case 45: // 调整行高列宽
+        if (t.row !== undefined) {
+          ranges.push({ row: t.row, col: 0, rowCount: 1, colCount: -1 });
+        } else if (t.col !== undefined) {
+          ranges.push({ row: 0, col: t.col, rowCount: -1, colCount: 1 });
+        }
+        break;
+    }
+  });
+
+  return ranges;
 }
 
 export default {
@@ -179,6 +367,7 @@ export default {
       bigButton: true,
       execute: () => {
         this.sidebarVisible = !this.sidebarVisible;
+        console.log(this.historyRecords);
       }
     };
     if (!config.commandMap) {
@@ -199,6 +388,8 @@ export default {
       initialSnapshot: null,
       initialTime: '',
       recordIdCounter: 0,
+      savedHighlights: [],
+      isHighlighting: false,
     };
   },
   methods: {
@@ -236,14 +427,13 @@ export default {
 
       // 监听变更集
       spread.collaboration.onChangeSet((changeSet) => {
-        if (this.isRestoring) return;
+        if (this.isRestoring || this.isHighlighting) return;
 
         this.historyRecords.push({
           id: ++this.recordIdCounter,
           time: formatTime(new Date()),
           description: describeChangeSet(changeSet),
           detail: getChangeDetail(changeSet),
-          // 深拷贝 changeset 以避免被内部机制修改
           changeset: JSON.parse(JSON.stringify(changeSet)),
         });
       });
@@ -254,6 +444,7 @@ export default {
     restoreVersion(index) {
       if (!this.spread) return;
 
+      this.clearHighlight();
       this.isRestoring = true;
 
       try {
@@ -282,6 +473,71 @@ export default {
       // 延迟关闭 restoring 标志，确保所有同步回调执行完毕
       setTimeout(() => {
         this.isRestoring = false;
+      }, 50);
+    },
+
+    /**
+     * 鼠标悬浮时高亮受影响的单元格区域。
+     * 通过 sheet.getRange().backColor() 临时设置背景色。
+     */
+    highlightRecord(record) {
+      console.log(record)
+      this.clearHighlight();
+      if (!this.spread || !record.changeset) return;
+
+      const ranges = getAffectedRanges(record.changeset);
+      if (ranges.length === 0) return;
+
+      this.isHighlighting = true;
+      const sheet = this.spread.getActiveSheet();
+      const maxRow = sheet.getRowCount();
+      const maxCol = sheet.getColumnCount();
+
+      this.spread.suspendPaint();
+      ranges.forEach(range => {
+        let row = range.row;
+        let col = range.col;
+        let rowCount = range.rowCount === -1 ? maxRow : range.rowCount;
+        let colCount = range.colCount === -1 ? maxCol : range.colCount;
+
+        // 跳过越界区域
+        if (row < 0 || col < 0 || row >= maxRow || col >= maxCol) return;
+        rowCount = Math.min(rowCount, maxRow - row);
+        colCount = Math.min(colCount, maxCol - col);
+        if (rowCount <= 0 || colCount <= 0) return;
+
+        const rangeObj = sheet.getRange(row, col, rowCount, colCount);
+        // 保存原始背景色
+        this.savedHighlights.push({
+          row, col, rowCount, colCount,
+          originalBackColor: rangeObj.backColor(),
+        });
+        // 应用高亮
+        rangeObj.backColor('rgba(255, 235, 59, 0.45)');
+      });
+      this.spread.resumePaint();
+    },
+
+    /**
+     * 鼠标离开时恢复原始背景色。
+     */
+    clearHighlight() {
+      if (!this.savedHighlights || this.savedHighlights.length === 0 || !this.spread) return;
+
+      this.isHighlighting = true;
+      const sheet = this.spread.getActiveSheet();
+      this.spread.suspendPaint();
+      this.savedHighlights.forEach(h => {
+        if (h.row < sheet.getRowCount() && h.col < sheet.getColumnCount()) {
+          sheet.getRange(h.row, h.col, h.rowCount, h.colCount)
+            .backColor(h.originalBackColor || undefined);
+        }
+      });
+      this.spread.resumePaint();
+      this.savedHighlights = [];
+
+      setTimeout(() => {
+        this.isHighlighting = false;
       }, 50);
     },
   },
@@ -407,6 +663,7 @@ export default {
   font-size: 14px;
   color: #333;
   margin-bottom: 4px;
+  line-height: 1.5;
 }
 
 .record-detail {
