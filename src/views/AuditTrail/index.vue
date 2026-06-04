@@ -11,7 +11,23 @@
           <button class="close-btn" @click="sidebarVisible = false">&times;</button>
         </div>
         <div class="sidebar-body">
-          <!-- Initial version -->
+          <!-- Change records (newest first) -->
+          <div class="record-item"
+               v-for="(record, revIdx) in reversedRecords"
+               :key="record.id"
+               :class="{ active: revIdx === 0 }"
+               @mouseenter="highlightRecord(record, historyRecords.length - 1 - revIdx)"
+               @mouseleave="clearHighlight">
+            <div class="record-header">
+              <span class="version-badge">版本 {{ historyRecords.length - revIdx }}</span>
+              <span class="record-time">{{ record.time }}</span>
+            </div>
+            <div class="record-desc">{{ record.description }}</div>
+            <div class="record-detail" v-if="record.detail">{{ record.detail }}</div>
+            <span class="current-tag" v-if="revIdx === 0">当前</span>
+            <button class="restore-btn" @click="restoreVersion(historyRecords.length - 1 - revIdx)" v-else>还原到此版本</button>
+          </div>
+          <!-- Initial version (at the bottom) -->
           <div class="record-item" :class="{ active: historyRecords.length === 0 }">
             <div class="record-header">
               <span class="version-badge">初始版本</span>
@@ -20,22 +36,6 @@
             <div class="record-desc">文档初始状态</div>
             <span class="current-tag" v-if="historyRecords.length === 0">当前</span>
             <button class="restore-btn" @click="restoreVersion(-1)" v-else>还原到此版本</button>
-          </div>
-          <!-- Change records -->
-          <div class="record-item"
-               v-for="(record, index) in historyRecords"
-               :key="record.id"
-               :class="{ active: index === historyRecords.length - 1 }"
-               @mouseenter="highlightRecord(record)"
-               @mouseleave="clearHighlight">
-            <div class="record-header">
-              <span class="version-badge">版本 {{ index + 1 }}</span>
-              <span class="record-time">{{ record.time }}</span>
-            </div>
-            <div class="record-desc">{{ record.description }}</div>
-            <div class="record-detail" v-if="record.detail">{{ record.detail }}</div>
-            <span class="current-tag" v-if="index === historyRecords.length - 1">当前</span>
-            <button class="restore-btn" @click="restoreVersion(index)" v-else>还原到此版本</button>
           </div>
           <!-- Empty hint -->
           <div class="empty-hint" v-if="historyRecords.length === 0">
@@ -344,6 +344,58 @@ function getAffectedRanges(changeSet) {
   return ranges;
 }
 
+/**
+ * 将受影响的区域坐标根据后续操作进行前向变换。
+ * 处理插入行/列导致的坐标偏移，以及删除行/列导致的坐标失效。
+ * 返回 null 表示该区域已被删除，不应高亮。
+ */
+function transformRangeAfterVersion(range, fromIndex, historyRecords) {
+  let row = range.row;
+  let col = range.col;
+  // rowCount/colCount = -1 表示整行/整列，不受对应轴的插入/删除影响
+  const hasRow = range.rowCount !== -1;
+  const hasCol = range.colCount !== -1;
+
+  for (let i = fromIndex + 1; i < historyRecords.length; i++) {
+    const ops = (historyRecords[i].changeset && historyRecords[i].changeset.ops) || [];
+    for (const op of ops) {
+      const t = op.target;
+      if (!t) continue;
+
+      if (op.type === 33 && hasRow) { // 插入行
+        if (t.row <= row) {
+          row += (t.rowCount || 1);
+        }
+      }
+      if (op.type === 34 && hasRow) { // 删除行
+        const cnt = t.rowCount || 1;
+        if (t.row + cnt <= row) {
+          // 删除区域在目标行上方，目标行上移
+          row -= cnt;
+        } else if (t.row <= row && t.row + cnt > row) {
+          // 目标行在删除范围内
+          return null;
+        }
+      }
+      if (op.type === 39 && hasCol) { // 插入列
+        if (t.col <= col) {
+          col += (t.colCount || 1);
+        }
+      }
+      if (op.type === 40 && hasCol) { // 删除列
+        const cnt = t.colCount || 1;
+        if (t.col + cnt <= col) {
+          col -= cnt;
+        } else if (t.col <= col && t.col + cnt > col) {
+          return null;
+        }
+      }
+    }
+  }
+
+  return { row, col, rowCount: range.rowCount, colCount: range.colCount };
+}
+
 export default {
   name: 'AuditTrail',
   data() {
@@ -391,6 +443,11 @@ export default {
       savedHighlights: [],
       isHighlighting: false,
     };
+  },
+  computed: {
+    reversedRecords() {
+      return [...this.historyRecords].reverse();
+    },
   },
   methods: {
     initDesigner(designer) {
@@ -480,12 +537,18 @@ export default {
      * 鼠标悬浮时高亮受影响的单元格区域。
      * 通过 sheet.getRange().backColor() 临时设置背景色。
      */
-    highlightRecord(record) {
+    highlightRecord(record, index) {
       console.log(record)
       this.clearHighlight();
       if (!this.spread || !record.changeset) return;
 
-      const ranges = getAffectedRanges(record.changeset);
+      const rawRanges = getAffectedRanges(record.changeset);
+      if (rawRanges.length === 0) return;
+
+      // 将原始坐标按后续变更集进行前向变换
+      const ranges = rawRanges
+        .map(r => transformRangeAfterVersion(r, index, this.historyRecords))
+        .filter(Boolean);
       if (ranges.length === 0) return;
 
       this.isHighlighting = true;
