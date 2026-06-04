@@ -3,7 +3,7 @@
     <div v-if="visible" class="popup-overlay">
       <div class="popup" :style="{ top: position.y + 'px', left: position.x + 'px' }" @mousedown="handlePopupMouseDown">
         <!-- Header -->
-        <div class="popup-header">
+        <div class="popup-header" @mousedown="startDrag">
           <span class="popup-title">修改</span>
           <button class="close-btn" @click="$emit('close')">&times;</button>
         </div>
@@ -143,6 +143,9 @@ export default {
       valueFbxList: [],
       valueHostEls: {},
       activeFbx: null,
+      // Drag state
+      dragging: false,
+      dragOffset: { x: 0, y: 0 },
     }
   },
   watch: {
@@ -181,8 +184,32 @@ export default {
   },
   beforeUnmount() {
     this.destroyFormulaTextBoxes()
+    this.stopDrag()
   },
   methods: {
+    startDrag(e) {
+      // Don't drag if clicking the close button
+      if (e.target.closest('.close-btn')) return
+      this.dragging = true
+      this.dragOffset = {
+        x: e.clientX - this.position.x,
+        y: e.clientY - this.position.y,
+      }
+      document.addEventListener('mousemove', this.onDrag)
+      document.addEventListener('mouseup', this.stopDrag)
+    },
+    onDrag(e) {
+      if (!this.dragging) return
+      this.position = {
+        x: e.clientX - this.dragOffset.x,
+        y: e.clientY - this.dragOffset.y,
+      }
+    },
+    stopDrag() {
+      this.dragging = false
+      document.removeEventListener('mousemove', this.onDrag)
+      document.removeEventListener('mouseup', this.stopDrag)
+    },
     setValueHost(el, index) {
       if (el) {
         this.valueHostEls[index] = el
@@ -352,6 +379,8 @@ export default {
   justify-content: space-between;
   padding: 14px 20px;
   border-bottom: 1px solid #eef0f5;
+  cursor: move;
+  user-select: none;
 }
 
 .popup-title {
