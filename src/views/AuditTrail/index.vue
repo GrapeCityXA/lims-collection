@@ -12,12 +12,7 @@
         </div>
         <div class="sidebar-body">
           <!-- Change records (newest first) -->
-          <div class="record-item"
-               v-for="(record, revIdx) in reversedRecords"
-               :key="record.id"
-               :class="{ active: revIdx === 0 }"
-               @mouseenter="highlightRecord(record, historyRecords.length - 1 - revIdx)"
-               @mouseleave="clearHighlight">
+          <div class="record-item" v-for="(record, revIdx) in reversedRecords" :key="record.id" :class="{ active: revIdx === 0 }" @mouseenter="highlightRecord(record, historyRecords.length - 1 - revIdx)" @mouseleave="clearHighlight">
             <div class="record-header">
               <span class="version-badge">版本 {{ historyRecords.length - revIdx }}</span>
               <span class="record-time">{{ record.time }}</span>
@@ -70,6 +65,7 @@ import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
+import sjsUrl from "./透视表.sjs?url";
 
 // OpType 枚举值 → 中文名称映射
 const OP_TYPE_NAMES = {
@@ -454,48 +450,59 @@ export default {
       designer.setConfig(this.config);
       const spread = designer.getWorkbook();
       this.spread = markRaw(spread);
+      fetch(sjsUrl).then(res => {
+        return res.blob()
+      }).then(blob => {
+        this.spread.open(blob, () => {
+          // 设置示例数据
+          // const sheet = spread.getActiveSheet();
+          // sheet.suspendPaint();
+          // sheet.setColumnCount(6);
+          // sheet.setRowCount(8);
 
-      // 设置示例数据
-      const sheet = spread.getActiveSheet();
-      sheet.suspendPaint();
-      sheet.setColumnCount(6);
-      sheet.setRowCount(8);
+          // // 表头
+          // const headers = ['样品编号', '检测项目', '检测结果', '单位', '检测人', '检测日期'];
+          // headers.forEach((h, i) => sheet.setValue(0, i, h));
 
-      // 表头
-      const headers = ['样品编号', '检测项目', '检测结果', '单位', '检测人', '检测日期'];
-      headers.forEach((h, i) => sheet.setValue(0, i, h));
+          // // 示例 LIMS 数据
+          // const rows = [
+          //   ['S001', 'pH值', '7.2', '—', '张三', '2024-01-15'],
+          //   ['S002', '温度', '25.3', '°C', '李四', '2024-01-15'],
+          //   ['S003', '湿度', '65.0', '%', '王五', '2024-01-16'],
+          //   ['S004', '电导率', '1.25', 'mS/cm', '张三', '2024-01-16'],
+          //   ['S005', '溶解氧', '8.1', 'mg/L', '李四', '2024-01-17'],
+          // ];
+          // rows.forEach((row, r) => {
+          //   row.forEach((val, c) => sheet.setValue(r + 1, c, val));
+          // });
+          // sheet.resumePaint();
 
-      // 示例 LIMS 数据
-      const rows = [
-        ['S001', 'pH值', '7.2', '—', '张三', '2024-01-15'],
-        ['S002', '温度', '25.3', '°C', '李四', '2024-01-15'],
-        ['S003', '湿度', '65.0', '%', '王五', '2024-01-16'],
-        ['S004', '电导率', '1.25', 'mS/cm', '张三', '2024-01-16'],
-        ['S005', '溶解氧', '8.1', 'mg/L', '李四', '2024-01-17'],
-      ];
-      rows.forEach((row, r) => {
-        row.forEach((val, c) => sheet.setValue(r + 1, c, val));
-      });
-      sheet.resumePaint();
+          // 初始化快照（在设置完示例数据之后）
+          this.initialSnapshot = spread.collaboration.toSnapshot();
+          this.initialTime = formatTime(new Date());
 
-      // 初始化快照（在设置完示例数据之后）
-      this.initialSnapshot = spread.collaboration.toSnapshot();
-      this.initialTime = formatTime(new Date());
+          // 监听变更集
+          spread.collaboration.onChangeSet((changeSet) => {
+            console.log(changeSet);
+            // 更新左上角位置，没必要记录
+            if(changeSet.ops[0].type == 54) {
+              return
+            }
+            if (this.isRestoring || this.isHighlighting) return;
 
-      // 监听变更集
-      spread.collaboration.onChangeSet((changeSet) => {
-        if (this.isRestoring || this.isHighlighting) return;
+            this.historyRecords.push({
+              id: ++this.recordIdCounter,
+              time: formatTime(new Date()),
+              description: describeChangeSet(changeSet),
+              detail: getChangeDetail(changeSet),
+              changeset: JSON.parse(JSON.stringify(changeSet)),
+            });
+          });
 
-        this.historyRecords.push({
-          id: ++this.recordIdCounter,
-          time: formatTime(new Date()),
-          description: describeChangeSet(changeSet),
-          detail: getChangeDetail(changeSet),
-          changeset: JSON.parse(JSON.stringify(changeSet)),
-        });
-      });
+          window.spread = spread;
+        })
+      })
 
-      window.spread = spread;
     },
 
     restoreVersion(index) {
