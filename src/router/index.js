@@ -38,6 +38,18 @@ const routes = [
     component: () => import('../views/PermissionManagement/index.vue'),
     meta: { title: '权限管理', icon: '🔒' },
   },
+  {
+    path: '/edit-template/:id',
+    name: 'EditTemplate',
+    component: () => import('../views/PermissionManagement/editTemplate.vue'),
+    meta: { title: '编辑模板', icon: '✏️' },
+  },
+  {
+    path: '/fill-template/:id/:role',
+    name: 'FillTemplate',
+    component: () => import('../views/PermissionManagement/fillTemplate.vue'),
+    meta: { title: '填报', icon: '📋' },
+  },
 ]
 
 const router = createRouter({

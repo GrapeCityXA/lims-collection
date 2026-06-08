@@ -165,3 +165,36 @@ RegularRounding(原始数据表!A1, 条件1，修约间隔1，条件2，修约�
 
 感觉搜索栏的内容在垂直方向不够居中，上方空白好像多一点，请修改为完全居中。
 表格部分，表头不要跟随一起滚动。
+
+我现在想要写一个java项目，我希望使用spring-boot框架，该项目对外暴露一个post接口，接口路径是：report/batch-export
+接口接收一个string数组的参数，名为ids，其返回一个zip包，你暂时不用管zip包内部是什么。请帮我完成这个项目的搭建。
+
+好的，开始处理点击批量下载按钮后的逻辑，当点击后，应该调用一个接口，该接口的地址是：localhost:8081/report/batch-export
+请求方式为post，接收一个名为ids的参数，参数是一个数组，数组元素是所选择的序号。
+
+接下来开始处理batch export的逻辑，你要基于当前项目做修改，重点修改的是ExportController这个文件。
+这里实际上是一个模拟的导出，和前端传的ids并没有关系，只是最终的zip包里面的文件数量和ids中的id数量是一样的，所以入参只有一个ids，是一个数组。
+zip包中的内容是用GcExcel导出的xlsx文件，你需要针对每个id创建一个workbook对象，并打开根目录下的files/template.ssjson文件，其已经做了数据绑定，然后为activeSheet设定dataSource为files/data.json中的内容，最后将其导出为xlsx，并放入zip。
+关于GcExcel的用法，你需要自行查看gcexcel-mcp。
+
+接下来开始处理权限控制的页面。
+这个页面和批量下载类似，也应该是一个列表页，但是它最后一列是操作列，存在两个按钮：编辑模板，开始填报
+其中，点击开始填报时，会跳出一个选择框，让用户选择身份，可以选择实验员和分析员两种。
+请注意页面的美观度。
+
+好的，我编辑好了editTemplate和fillTemplate两个页面，现在点击编辑模板后，需要跳转到editTemplate页，点击开始填报并选择身份发后，会跳转到fillTemplate页，注意需要携带用户的身份信息，用路由参数的方式传递。
+
+这是一个springboot的java项目，现在我希望再加一个controller，叫TemplateController，用于提供模板文件的读写接口。
+前端的请求方式如下：
+读取模板：GET方式，http://localhost:8081/template/${this.id}
+保存模板：POST方式，http://localhost:8081/template/save，参数有两个，一个是template，是blob的模板文件，另一个是id，是一个数字
+我希望这两个文件保存在files/template/之下，比如id是1的，就是：files/template/1.sjs，保存时直接覆盖，读取时将其返回给前端即可
+帮我实现以上功能
+
+我现在已经写好editTemplate和fillTemplate页面的加载、保存模板功能了。但是在加载和保存的时候没有任何ui样式，我希望能加一个loading框，帮我实现
+
+我现在在右键菜单中添加了一个权限管理的菜单，我希望在点击后弹出一个弹框，让模板的编辑人员选择当前选中的单元格可以被哪种人员编辑，分别为实验员和分析员，它应该是多选的。你帮我完成这个弹框，并在点击确定的时候输出用户选择的是什么即可，注意美观度。
+
+请观察fillTemplate.vue文件的第105行：
+sheet.getRange(r, c, 1, 1).backColor('#f0f0f0')
+这是为了给可以编辑的单元格上一个底色，但是#f0f0f0这个颜色不太行，你帮我改成一个美观、不碍眼的颜色吧，字体本身是黑色的，要适配这个字体颜色

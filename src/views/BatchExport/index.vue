@@ -212,8 +212,24 @@ export default {
         this.selectedIds = this.selectedIds.filter(id => !currentIds.has(id))
       }
     },
-    handleBatchDownload() {
-      // TODO: implement batch download logic
+    async handleBatchDownload() {
+      try {
+        const res = await fetch('http://localhost:8081/report/batch-export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: this.selectedIds }),
+        })
+        if (!res.ok) throw new Error(res.statusText)
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'reports.zip'
+        a.click()
+        URL.revokeObjectURL(url)
+      } catch (e) {
+        alert('批量导出失败：' + e.message)
+      }
     },
     jumpToPage() {
       if (this.gotoPage >= 1 && this.gotoPage <= this.totalPages) {
