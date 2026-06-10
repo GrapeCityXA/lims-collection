@@ -22,6 +22,7 @@
         </div>
         <button class="btn btn-primary" @click="handleSearch">搜索</button>
         <button class="btn btn-default" @click="handleReset">重置</button>
+        <button class="btn btn-guide" @click="handleStartGuide">使用引导</button>
       </div>
     </div>
 
@@ -127,6 +128,8 @@
 </template>
 
 <script>
+import { startGuide } from '../../guide'
+
 const MOCK_DATA = generateMockData()
 
 function generateMockData() {
@@ -230,6 +233,9 @@ export default {
       return map[status] || ''
     },
     handleSearch() {},
+    handleStartGuide() {
+      startGuide('permissionManagement')
+    },
     handleReset() {
       this.searchForm.templateName = ''
       this.searchForm.status = ''
@@ -359,6 +365,17 @@ export default {
 .btn-default:hover {
   color: #1890ff;
   border-color: #1890ff;
+}
+
+.btn-guide {
+  background: #fff;
+  color: #1890ff;
+  border-color: #1890ff;
+  margin-left: auto;
+}
+
+.btn-guide:hover {
+  background: #e6f7ff;
 }
 
 /* 表格 */

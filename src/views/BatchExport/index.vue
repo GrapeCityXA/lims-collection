@@ -23,7 +23,8 @@
         <button class="btn btn-primary" @click="handleSearch">搜索</button>
         <button class="btn btn-default" @click="handleReset">重置</button>
         <div class="search-spacer"></div>
-        <button class="btn btn-primary" :disabled="selectedIds.length === 0" @click="handleBatchDownload">
+        <button class="btn btn-guide" @click="handleStartGuide">使用引导</button>
+        <button class="btn btn-primary btn-batch-download" :disabled="selectedIds.length === 0" @click="handleBatchDownload">
           批量下载<template v-if="selectedIds.length > 0">（已选 {{ selectedIds.length }} 项）</template>
         </button>
       </div>
@@ -100,6 +101,8 @@
 </template>
 
 <script>
+import { startGuide } from '../../guide'
+
 const MOCK_DATA = generateMockData()
 
 function generateMockData() {
@@ -196,6 +199,9 @@ export default {
   methods: {
     handleSearch() {
       // searchForm changes are reactive, filteredData auto-updates
+    },
+    handleStartGuide() {
+      startGuide('batchExport')
     },
     handleReset() {
       this.searchForm.status = ''
@@ -338,6 +344,16 @@ export default {
 .btn-default:hover {
   color: #1890ff;
   border-color: #1890ff;
+}
+
+.btn-guide {
+  background: #fff;
+  color: #1890ff;
+  border-color: #1890ff;
+}
+
+.btn-guide:hover {
+  background: #e6f7ff;
 }
 
 .btn:disabled {
