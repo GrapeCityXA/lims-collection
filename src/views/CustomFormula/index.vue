@@ -129,9 +129,9 @@ export default {
   components: { RoundingPopup },
   data() {
     let config = JSON.parse(JSON.stringify(GCDesigner.Spread.Sheets.Designer.DefaultConfig));
-    let customFileMenu = {
+    let customOperation = {
       text: "自定义操作",
-      id: "customFileMenu",
+      id: "customOperation",
       buttonGroups: [{
         label: "修约",
         commandGroup: {
@@ -139,7 +139,7 @@ export default {
         }
       }]
     }
-    config.ribbon.push(customFileMenu)
+    config.ribbon.push(customOperation)
 
     // 实现显示弹窗的命令
     let showPopup = {
@@ -163,7 +163,7 @@ export default {
               cellPosition: '=' + cellRef,
               rawDataPosition: '',
               multiRange: 'yes',
-              roundType: 'normal',
+              roundType: 'fda',
               conditions: [{ expression: '', interval: '' }],
               fdaPlaces: '2',
             }
@@ -196,6 +196,7 @@ export default {
       this.spread = markRaw(spread)
       sheet.setValue(0, 0, '自定义公式修约 Demo')
       window.spread = spread
+      designer.activeRibbonTab("customOperation")
 
       // Register custom rounding functions
       Object.values(RoundingFunctions).forEach(Fn => {

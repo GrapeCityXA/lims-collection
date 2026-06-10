@@ -1,8 +1,8 @@
 <template>
   <div class="demo-page">
     <div class="spread-container">
-      <gc-spread-sheets :hostStyle="styleInfo" @workbookInitialized="initWorkbook">
-      </gc-spread-sheets>
+      <gc-spread-sheets-designer :config="config" :styleInfo="styleInfo" @designerInitialized="initDesigner">
+      </gc-spread-sheets-designer>
     </div>
     <Transition name="loading-fade">
       <div v-if="loading" class="loading-mask">
@@ -17,6 +17,7 @@
 
 <script>
 import "@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css";
+import "@grapecity-software/spread-sheets-designer/styles/gc.spread.sheets.designer.min.css";
 import * as GC from "@grapecity-software/spread-sheets";
 import "@grapecity-software/spread-sheets-print";
 import "@grapecity-software/spread-sheets-shapes";
@@ -30,18 +31,79 @@ import "@grapecity-software/spread-sheets-formula-panel";
 import "@grapecity-software/spread-sheets-io";
 import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
+import "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 
 export default {
   name: 'FillTemplate',
   data() {
 
+    let config = JSON.parse(JSON.stringify(GC.Spread.Sheets.Designer.DefaultConfig))
+    config.ribbon = config.ribbon.filter(r => {
+      return r.id == "home"
+    })
+    config.ribbon[0].buttonGroups = config.ribbon[0].buttonGroups.filter(bg => {
+      return bg.thumbnailClass == "ribbon-thumbnail-undoredo" || bg.thumbnailClass == "ribbon-thumbnail-clipboard" || bg.indicator == "indicatorFonts" || bg.indicator == "indicatorAlignment"
+    })
+    config.commandMap = config.commandMap || {};
+    let cmds = ["fontFamily", "fontSize", "increaseFontsize", "decreaseFontsize", "fontWeight", "fontItalic", "fontUnderline", "fontDoubleUnderline", "bottomBorder", "topBorder", "leftBorder", "rightBorder", "noBorder", "allBorder", "outsideBorder", "thickBoxBorder", "bottomDoubleBorder", "thickBottomBorder", "topBottomBorder", "topThickBottomBorder", "topDoubleBottomBorder", "moreBorder", "backColor", "foreColor", "topAlign", "middleAlign", "bottomAlign", "angleCounterclockwise", "angleClockwise", "verticalText", "rotateTextUp", "rotateTextDown", "formatCellAlignment", "leftAlign", "centerAlign", "rightAlign", "decreaseIndent", "increaseIndent", "wrapText"]
+    cmds.forEach(cname => {
+      let cmd = GC.Spread.Sheets.Designer.getCommand(cname)
+      cmd.enableContext = "!IsSelectionLocked"
+      config.commandMap[cname] = cmd;
+    })
+
+    let customFileMenu = {
+      text: "自定义操作",
+      id: "customFileMenu",
+      buttonGroups: [{
+        label: "保存数据",
+        commandGroup: {
+          commands: ["saveData"]
+        }
+      }]
+    }
+    config.ribbon.push(customFileMenu)
+
+    // 实现显示弹窗的命令
+    let saveData = {
+      text: "保存数据",
+      commandName: "saveData",
+      iconClass: "save-template-icon",
+      bigButton: true,
+      execute: () => {
+        // this.loading = true
+        // this.loadingText = '正在保存数据...'
+        // this.loadingStart = Date.now()
+        // this.spread.save(async (blob) => {
+        //   try {
+        //     let formData = new FormData()
+        //     formData.append("template", blob)
+        //     formData.append("id", this.id)
+        //     const res = await fetch('http://localhost:8081/template/save', {
+        //       method: 'POST',
+        //       body: formData
+        //     })
+        //     if (!res.ok) throw new Error(res.statusText)
+        //     await this.hideLoading()
+        //     this.showToast('保存成功', 'success')
+        //   } catch (e) {
+        //     await this.hideLoading()
+        //     this.showToast('保存模板失败：' + e.message, 'error')
+        //   }
+        // })
+      }
+    }
+    config.commandMap.saveData = saveData
+
     return {
+      config: config,
       styleInfo: {
         height: "100vh",
         width: "100vw"
       },
       spread: null,
+      designer: null,
       id: 1,
       loading: false,
       loadingText: '',
@@ -54,9 +116,10 @@ export default {
     console.log(this.currentUserRole)
   },
   methods: {
-    initWorkbook(workbook) {
-      const spread = workbook
+    initDesigner(designer) {
+      const spread = designer.getWorkbook()
       const sheet = spread.getActiveSheet()
+      this.designer = designer
       this.spread = markRaw(spread)
       window.spread = spread
       this.initTemplate()
@@ -74,11 +137,13 @@ export default {
         this.spread.open(blob, async () => {
           console.log("拉取成功")
           this.setPermissions()
+          this.bindEvent()
           await this.hideLoading()
         })
       } catch (e) {
         await this.hideLoading()
         alert('拉取模板失败' + e.message)
+        this.bindEvent()
       }
     },
     async hideLoading() {
@@ -109,12 +174,37 @@ export default {
           }
         }
       }
+
       this.spread.resumePaint()
+    },
+    bindEvent() {
+      let IsSelectionLocked = true
+      this.spread.bind(GC.Spread.Sheets.Events.SelectionChanged, (sender, args) => {
+        IsSelectionLocked = false
+        if (args.sheet.options.isProtected) {
+          args.newSelections.forEach(sel => {
+            for (let r = sel.row; r < sel.row + sel.rowCount; r++) {
+              for (let c = sel.col; c < sel.col + sel.colCount; c++) {
+                let locked = args.sheet.getRange(r, c, 1, 1).locked()
+                if (locked) {
+                  IsSelectionLocked = true
+                }
+              }
+            }
+          })
+        }
+        this.designer.setData("IsSelectionLocked", IsSelectionLocked)
+      });
     }
   },
 }
 </script>
 
+<style>
+.save-template-icon {
+  background-image: url("../../assets/save.svg");
+}
+</style>
 <style scoped>
 .loading-mask {
   position: fixed;

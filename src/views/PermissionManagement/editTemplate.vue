@@ -74,9 +74,9 @@ export default {
   name: 'EditTemplate',
   data() {
     let config = JSON.parse(JSON.stringify(GCDesigner.Spread.Sheets.Designer.DefaultConfig));
-    let customFileMenu = {
+    let customOperation = {
       text: "自定义操作",
-      id: "customFileMenu",
+      id: "customOperation",
       buttonGroups: [{
         label: "保存模板",
         commandGroup: {
@@ -84,7 +84,7 @@ export default {
         }
       }]
     }
-    config.ribbon.push(customFileMenu)
+    config.ribbon.push(customOperation)
 
     // 实现显示弹窗的命令
     let saveTemplate = {
@@ -174,6 +174,7 @@ export default {
       this.spread = markRaw(spread)
       // sheet.setValue(0, 0, '保存模板 Demo')
       window.spread = spread
+      designer.activeRibbonTab("customOperation")
       this.initTemplate()
     },
     async initTemplate() {

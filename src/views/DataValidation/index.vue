@@ -34,9 +34,9 @@ export default {
   components: { ValidationPopup },
   data() {
     let config = JSON.parse(JSON.stringify(GCDesigner.Spread.Sheets.Designer.DefaultConfig));
-    let customFileMenu = {
+    let customOperation = {
       text: "自定义操作",
-      id: "customFileMenu",
+      id: "customOperation",
       buttonGroups: [{
         label: "数据校验",
         commandGroup: {
@@ -44,7 +44,7 @@ export default {
         }
       }]
     }
-    config.ribbon.push(customFileMenu)
+    config.ribbon.push(customOperation)
 
     // 实现显示弹窗的命令
     let showPopup = {
@@ -102,6 +102,7 @@ export default {
       this.spread = markRaw(spread)
       sheet.setValue(0, 0, '数据校验 Demo')
       window.spread = spread
+      designer.activeRibbonTab("customOperation")
     },
     handleConfirm(formData) {
       console.log('确认数据校验规则：', formData)

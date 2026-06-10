@@ -43,45 +43,45 @@
             <div class="form-row">
               <label>修约类型：</label>
               <select v-model="form.roundType" class="select-input">
-                <option value="normal">常规修约</option>
                 <option value="fda">四舍六入五成双</option>
+                <option value="normal">常规修约</option>
               </select>
             </div>
 
             <!-- 设置条件 (only for 常规修约) -->
             <template v-if="form.roundType === 'normal'">
-            <div class="section-sub-header">
-              <span>设置条件</span>
-              <span class="help-icon" title="条件中 @ 代表当前单元格的值">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="7" stroke="#bbb" stroke-width="1.2" />
-                  <text x="8" y="12" text-anchor="middle" fill="#bbb" font-size="11" font-weight="bold">?</text>
-                </svg>
-              </span>
-            </div>
-            <div class="conditions-list">
-              <div v-for="(cond, index) in form.conditions" :key="index" class="condition-row">
-                <span class="condition-index">{{ index + 1 }}</span>
-                <input v-model="form.conditions[index].expression" class="condition-input" placeholder="例: @ >= 1 && @ <= 100" />
-                <input v-model="form.conditions[index].interval" class="precision-input" placeholder="修约间隔" />
-                <button class="delete-btn" @click="removeCondition(index)" title="删除条件">
-                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                    <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" />
+              <div class="section-sub-header">
+                <span>设置条件</span>
+                <span class="help-icon" title="条件中 @ 代表当前单元格的值">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                    <circle cx="8" cy="8" r="7" stroke="#bbb" stroke-width="1.2" />
+                    <text x="8" y="12" text-anchor="middle" fill="#bbb" font-size="11" font-weight="bold">?</text>
                   </svg>
-                </button>
+                </span>
               </div>
-            </div>
-            <button class="link-btn" @click="addCondition">
-              <span class="plus-icon">+</span> 添加条件
-            </button>
+              <div class="conditions-list">
+                <div v-for="(cond, index) in form.conditions" :key="index" class="condition-row">
+                  <span class="condition-index">{{ index + 1 }}</span>
+                  <input v-model="form.conditions[index].expression" class="condition-input" placeholder="例: @ >= 1 && @ <= 100" />
+                  <input v-model="form.conditions[index].interval" class="precision-input" placeholder="修约间隔" />
+                  <button class="delete-btn" @click="removeCondition(index)" title="删除条件">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                      <path d="M6 6l8 8M14 6l-8 8" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <button class="link-btn" @click="addCondition">
+                <span class="plus-icon">+</span> 添加条件
+              </button>
             </template>
 
             <!-- 保留小数位数 (only for 四舍六入五成双) -->
             <template v-if="form.roundType === 'fda'">
-            <div class="form-row">
-              <label>保留位数：</label>
-              <input v-model="form.fdaPlaces" class="text-input" type="number" min="0" placeholder="保留小数点后几位" />
-            </div>
+              <div class="form-row">
+                <label>保留位数：</label>
+                <input v-model="form.fdaPlaces" class="text-input" type="number" min="0" placeholder="保留小数点后几位" />
+              </div>
             </template>
           </div>
         </div>
@@ -127,7 +127,7 @@ export default {
         cellPosition: '',
         rawDataPosition: '',
         multiRange: 'yes',
-        roundType: 'normal',
+        roundType: 'fda',
         conditions: [
           { expression: '', interval: '' },
         ],
@@ -148,7 +148,7 @@ export default {
             cellPosition: this.initialData.cellPosition || '',
             rawDataPosition: this.initialData.rawDataPosition || '',
             multiRange: this.initialData.multiRange || 'yes',
-            roundType: this.initialData.roundType || 'normal',
+            roundType: this.initialData.roundType || 'fda',
             conditions: this.initialData.conditions && this.initialData.conditions.length > 0
               ? this.initialData.conditions.map(c => ({ ...c }))
               : [{ expression: '', interval: '' }],
@@ -159,7 +159,7 @@ export default {
             cellPosition: '',
             rawDataPosition: '',
             multiRange: 'yes',
-            roundType: 'normal',
+            roundType: 'fda',
             conditions: [{ expression: '', interval: '' }],
             fdaPlaces: '2',
           };
@@ -301,7 +301,11 @@ export default {
   },
 };
 </script>
-
+<style>
+.formula-host>table>tbody>tr>td:nth-of-type(2) {
+  display: none !important;
+}
+</style>
 <style scoped>
 .popup-overlay {
   position: fixed;
@@ -372,7 +376,7 @@ export default {
   margin-bottom: 12px;
 }
 
-.form-row > label {
+.form-row>label {
   flex-shrink: 0;
   width: 100px;
   font-size: 13px;

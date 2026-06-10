@@ -348,7 +348,11 @@ export default {
   },
 }
 </script>
-
+<style>
+.formula-host>table>tbody>tr>td:nth-of-type(2) {
+  display: none !important;
+}
+</style>
 <style scoped>
 .popup-overlay {
   position: fixed;
