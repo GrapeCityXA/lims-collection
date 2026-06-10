@@ -61,14 +61,19 @@ export default {
 
 <style scoped>
 .home {
-  max-width: 1000px;
-  margin: 0 auto;
+  min-height: calc(100vh - 100px);
+  background: linear-gradient(180deg, #f0f4f8 0%, #e8edf3 100%);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
   padding: 60px 24px;
+  box-sizing: border-box;
 }
 
 .header {
   text-align: center;
   margin-bottom: 48px;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .header h1 {
@@ -84,9 +89,23 @@ export default {
 }
 
 .demo-grid {
+  max-width: 1000px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .demo-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .demo-card {
@@ -96,6 +115,7 @@ export default {
   text-decoration: none;
   color: inherit;
   border: 1px solid #e8ecf1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
