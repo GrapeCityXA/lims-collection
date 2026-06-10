@@ -1,4 +1,5 @@
 <template>
+  <CommonHeader />
   <div class="home">
     <header class="header">
       <h1>LIMS Demo 汇总</h1>
@@ -15,8 +16,10 @@
 </template>
 
 <script>
+import CommonHeader from "./CommonHeader.vue"
 export default {
   name: 'Home',
+  components: { CommonHeader },
   data() {
     return {
       demos: [

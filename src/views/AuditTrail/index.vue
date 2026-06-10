@@ -4,6 +4,20 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
+    <!-- Current user badge + dropdown -->
+    <div class="user-badge" v-if="spread" @click.stop="userDropdownVisible = !userDropdownVisible">
+      <span class="user-avatar" :style="{ background: currentUserColor }">{{ currentUserName.charAt(0) }}</span>
+      <span class="user-badge-name">{{ currentUserName }}</span>
+      <svg class="dropdown-arrow" :class="{ open: userDropdownVisible }" viewBox="0 0 12 12" width="12" height="12"><path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      <div class="user-dropdown" v-show="userDropdownVisible" @click.stop>
+        <div class="dropdown-item" v-for="user in users" :key="user.id" :class="{ active: currentUserId === user.id }" @click="switchUser(user.id)">
+          <span class="user-avatar small" :style="{ background: user.color }">{{ user.name.charAt(0) }}</span>
+          <span class="dropdown-item-name">{{ user.name }}</span>
+          <svg v-if="currentUserId === user.id" class="check-icon" viewBox="0 0 16 16" width="14" height="14"><path d="M4 8l3 3 5-5" stroke="#1976D2" stroke-width="2" fill="none"/></svg>
+        </div>
+      </div>
+    </div>
+
     <transition name="sidebar-slide">
       <div class="audit-sidebar" v-show="sidebarVisible">
         <div class="sidebar-header">
@@ -16,6 +30,10 @@
             <div class="record-header">
               <span class="version-badge">版本 {{ historyRecords.length - revIdx }}</span>
               <span class="record-time">{{ record.time }}</span>
+            </div>
+            <div class="record-user">
+              <span class="record-user-avatar" :style="{ background: getUserColor(record.userId) }">{{ getUserName(record.userId).charAt(0) }}</span>
+              <span class="record-user-name">{{ getUserName(record.userId) }}</span>
             </div>
             <div class="record-desc">{{ record.description }}</div>
             <div class="record-detail" v-if="record.detail">{{ record.detail }}</div>
@@ -402,7 +420,7 @@ export default {
       buttonGroups: [{
         label: "操作留痕",
         commandGroup: {
-          commands: ["showAuditPanel"]
+          commands: ["showAuditPanel", "switchUser"]
         }
       }]
     };
@@ -418,10 +436,39 @@ export default {
         console.log(this.historyRecords);
       }
     };
+    let showSwitchUser = {
+      text: "切换用户",
+      commandName: "switchUser",
+      iconClass: "switch-user-icon",
+      bigButton: true,
+      execute: () => {
+        // 在这里显示切换用户的弹框
+      }
+    };
     if (!config.commandMap) {
       config.commandMap = {};
     }
     config.commandMap["showAuditPanel"] = showAuditPanel;
+    config.commandMap["switchUser"] = showSwitchUser;
+
+    const users = [
+      { id: 'user-zhangsan', name: '张三', color: '#5B8FF9' },
+      { id: 'user-lisi', name: '李四', color: '#61DDAA' },
+      { id: 'user-wangwu', name: '王五', color: '#F6BD16' },
+    ];
+
+    // 配置 UserManager
+    GC.Spread.Common.UserManager.configure({
+      get: async (userId) => {
+        if (userId === undefined) return;
+        return users.find(u => u.id === userId);
+      },
+      search: async (query) => {
+        return users.filter(u => u.name.includes(query) || u.id.includes(query));
+      },
+    });
+    // 设置默认当前用户
+    GC.Spread.Common.UserManager.current(users[0].id);
 
     return {
       config,
@@ -438,18 +485,53 @@ export default {
       recordIdCounter: 0,
       savedHighlights: [],
       isHighlighting: false,
+      users,
+      currentUserId: users[0].id,
+      userDropdownVisible: false,
     };
   },
   computed: {
     reversedRecords() {
       return [...this.historyRecords].reverse();
     },
+    currentUserName() {
+      const user = this.users.find(u => u.id === this.currentUserId);
+      return user ? user.name : '未知用户';
+    },
+    currentUserColor() {
+      const user = this.users.find(u => u.id === this.currentUserId);
+      return user ? user.color : '#999';
+    },
   },
   methods: {
+    switchUser(userId) {
+      GC.Spread.Common.UserManager.current(userId);
+      this.currentUserId = userId;
+      this.userDropdownVisible = false;
+    },
+
+    closeUserDropdown() {
+      this.userDropdownVisible = false;
+    },
+
+    getUserName(userId) {
+      const user = this.users.find(u => u.id === userId);
+      return user ? user.name : '未知用户';
+    },
+
+    getUserColor(userId) {
+      const user = this.users.find(u => u.id === userId);
+      return user ? user.color : '#999';
+    },
+
     initDesigner(designer) {
       designer.setConfig(this.config);
       const spread = designer.getWorkbook();
       this.spread = markRaw(spread);
+
+      // 点击外部关闭用户下拉菜单
+      document.addEventListener('click', this.closeUserDropdown);
+
       fetch(sjsUrl).then(res => {
         return res.blob()
       }).then(blob => {
@@ -485,7 +567,7 @@ export default {
           spread.collaboration.onChangeSet((changeSet) => {
             console.log(changeSet);
             // 更新左上角位置，没必要记录
-            if(changeSet.ops[0].type == 54) {
+            if(changeSet.ops[0].type == 54 || changeSet.ops[0].type == 68) {
               return
             }
             if (this.isRestoring || this.isHighlighting) return;
@@ -493,6 +575,7 @@ export default {
             this.historyRecords.push({
               id: ++this.recordIdCounter,
               time: formatTime(new Date()),
+              userId: GC.Spread.Common.UserManager.current(),
               description: describeChangeSet(changeSet),
               detail: getChangeDetail(changeSet),
               changeset: JSON.parse(JSON.stringify(changeSet)),
@@ -618,6 +701,9 @@ export default {
 .show-popup-icon {
   background-image: url("../../assets/audit-trail.svg");
 }
+.switch-user-icon {
+  background-image: url("../../assets/permission.svg");
+}
 </style>
 
 <style scoped>
@@ -631,6 +717,105 @@ export default {
 .spread-container {
   width: 100%;
   height: 100%;
+}
+
+/* ====== User Badge & Dropdown ====== */
+.user-badge {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 6px 14px 6px 8px;
+  border-radius: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  user-select: none;
+  transition: box-shadow 0.15s;
+}
+
+.user-badge:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+.user-badge .user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.user-badge .user-avatar.small {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.user-badge-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  white-space: nowrap;
+}
+
+.dropdown-arrow {
+  transition: transform 0.2s;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 160px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  z-index: 1000;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.1s;
+  font-size: 13px;
+  color: #333;
+}
+
+.dropdown-item:hover {
+  background: #f5f7fa;
+}
+
+.dropdown-item.active {
+  color: #1565C0;
+  font-weight: 600;
+}
+
+.dropdown-item-name {
+  flex: 1;
+}
+
+.check-icon {
+  flex-shrink: 0;
 }
 
 /* ====== Sidebar ====== */
@@ -727,6 +912,32 @@ export default {
 .record-time {
   font-size: 12px;
   color: #999;
+}
+
+.record-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.record-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.record-user-name {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
 }
 
 .record-desc {
