@@ -4,6 +4,7 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
+    <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
     <ValidationPopup :visible="showPopup" :spread="spread" :initialData="currentRuleData" @close="showPopup = false" @confirm="handleConfirm" />
   </div>
 </template>
@@ -28,6 +29,8 @@ import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 
 import ValidationPopup from './popup.vue'
+import { startDataValidationGuide } from '../../guide'
+import sjsUrl from "../../assets/数据校验.sjs?url";
 
 export default {
   name: 'DataValidation',
@@ -95,6 +98,9 @@ export default {
     }
   },
   methods: {
+    handleStartGuide() {
+      startDataValidationGuide()
+    },
     initDesigner(designer) {
       designer.setConfig(this.config)
       const spread = designer.getWorkbook()
@@ -103,6 +109,10 @@ export default {
       sheet.setValue(0, 0, '数据校验 Demo')
       window.spread = spread
       designer.activeRibbonTab("customOperation")
+      // 导入文件
+      fetch(sjsUrl).then(res => res.blob()).then(blob => {
+        spread.open(blob)
+      })
     },
     handleConfirm(formData) {
       console.log('确认数据校验规则：', formData)
@@ -283,5 +293,26 @@ export default {
 <style>
 .show-popup-icon {
   background-image: url("../../assets/validation.svg");
+}
+
+.guide-float-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  background: #fff;
+  color: #1890ff;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.guide-float-btn:hover {
+  background: #e6f7ff;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.25);
 }
 </style>

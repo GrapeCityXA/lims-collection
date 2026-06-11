@@ -30,15 +30,6 @@
               </div>
             </div>
 
-            <!-- 是否多范围 -->
-            <div class="form-row">
-              <label>是否多范围：</label>
-              <select v-model="form.multiRange" class="select-input">
-                <option value="yes">是</option>
-                <option value="no">否</option>
-              </select>
-            </div>
-
             <!-- 修约类型 -->
             <div class="form-row">
               <label>修约类型：</label>
@@ -126,7 +117,6 @@ export default {
       form: {
         cellPosition: '',
         rawDataPosition: '',
-        multiRange: 'yes',
         roundType: 'fda',
         conditions: [
           { expression: '', interval: '' },
@@ -147,7 +137,6 @@ export default {
           this.form = {
             cellPosition: this.initialData.cellPosition || '',
             rawDataPosition: this.initialData.rawDataPosition || '',
-            multiRange: this.initialData.multiRange || 'yes',
             roundType: this.initialData.roundType || 'fda',
             conditions: this.initialData.conditions && this.initialData.conditions.length > 0
               ? this.initialData.conditions.map(c => ({ ...c }))
@@ -158,7 +147,6 @@ export default {
           this.form = {
             cellPosition: '',
             rawDataPosition: '',
-            multiRange: 'yes',
             roundType: 'fda',
             conditions: [{ expression: '', interval: '' }],
             fdaPlaces: '2',
@@ -287,7 +275,6 @@ export default {
       return {
         cellPosition: this.cellPositionFbx ? this.cellPositionFbx.text() : this.form.cellPosition,
         rawDataPosition: this.rawDataFbx ? this.rawDataFbx.text() : this.form.rawDataPosition,
-        multiRange: this.form.multiRange,
         roundType: this.form.roundType,
         conditions: this.form.conditions.map(c => ({ ...c })),
         fdaPlaces: this.form.fdaPlaces,

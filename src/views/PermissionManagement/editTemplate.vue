@@ -129,18 +129,22 @@ export default {
       iconClass: "permission-icon",
       execute: (context) => {
         const sheet = this.spread.getActiveSheet()
-        const sel = sheet.getSelections()[0]
-        if (!sel) return
+        const sels = sheet.getSelections()
+        if (!sels || sels.length === 0) return
+        const sel = sels[0]
         const row = sel.row
         const col = sel.col
         const rowCount = sel.rowCount
         const colCount = sel.colCount
         const startCell = GC.Spread.Sheets.CalcEngine.rangeToFormula(new GC.Spread.Sheets.Range(row, col, 1, 1))
         const endCell = GC.Spread.Sheets.CalcEngine.rangeToFormula(new GC.Spread.Sheets.Range(row + rowCount - 1, col + colCount - 1, 1, 1))
-        const cellInfo = rowCount === 1 && colCount === 1 ? startCell : `${startCell}:${endCell}`
+        let cellInfo = rowCount === 1 && colCount === 1 ? startCell : `${startCell}:${endCell}`
+        if (sels.length > 1) {
+          cellInfo = cellInfo + `和另外${sels.length - 1}个区域`
+        }
         let tag = sheet.getTag(row, col)
         let selected = tag ? JSON.parse(tag) : []
-        this.permDialog = { show: true, cellInfo, selected: selected, range: sel }
+        this.permDialog = { show: true, cellInfo, selected: selected, range: sels }
       }
     }
     // 追加自定义命令
@@ -154,7 +158,7 @@ export default {
         width: "100vw"
       },
       spread: null,
-      id: 1,
+      id: this.$route.params.id,
       loading: false,
       loadingText: '',
       loadingStart: 0,
@@ -216,13 +220,14 @@ export default {
       }
     },
     confirmPermission() {
-      console.log(this.permDialog)
       const names = this.permDialog.selected.map(v => this.permRoles.find(r => r.value === v).label)
       console.log(`区域 ${this.permDialog.cellInfo} 允许编辑的身份：`, names)
       this.permDialog.show = false
       this.showToast('权限设置已保存', 'success')
-      let range = this.permDialog.range
-      this.spread.getActiveSheet().getRange(range.row, range.col, range.rowCount, range.colCount).tag(JSON.stringify(this.permDialog.selected))
+      let sels = this.permDialog.range
+      sels.forEach(sel => {
+        this.spread.getActiveSheet().getRange(sel.row, sel.col, sel.rowCount, sel.colCount).tag(JSON.stringify(this.permDialog.selected))
+      })
     },
   },
 }

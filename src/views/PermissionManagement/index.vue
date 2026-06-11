@@ -128,7 +128,7 @@
 </template>
 
 <script>
-import { startGuide } from '../../guide'
+import { startPermissionManagementGuide } from '../../guide'
 
 const MOCK_DATA = generateMockData()
 
@@ -234,7 +234,7 @@ export default {
     },
     handleSearch() {},
     handleStartGuide() {
-      startGuide('permissionManagement')
+      startPermissionManagementGuide()
     },
     handleReset() {
       this.searchForm.templateName = ''

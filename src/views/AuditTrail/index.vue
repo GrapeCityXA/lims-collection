@@ -4,16 +4,21 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
+    <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
     <!-- Current user badge + dropdown -->
     <div class="user-badge" v-if="spread" @click.stop="userDropdownVisible = !userDropdownVisible">
       <span class="user-avatar" :style="{ background: currentUserColor }">{{ currentUserName.charAt(0) }}</span>
       <span class="user-badge-name">{{ currentUserName }}</span>
-      <svg class="dropdown-arrow" :class="{ open: userDropdownVisible }" viewBox="0 0 12 12" width="12" height="12"><path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      <svg class="dropdown-arrow" :class="{ open: userDropdownVisible }" viewBox="0 0 12 12" width="12" height="12">
+        <path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none" />
+      </svg>
       <div class="user-dropdown" v-show="userDropdownVisible" @click.stop>
         <div class="dropdown-item" v-for="user in users" :key="user.id" :class="{ active: currentUserId === user.id }" @click="switchUser(user.id)">
           <span class="user-avatar small" :style="{ background: user.color }">{{ user.name.charAt(0) }}</span>
           <span class="dropdown-item-name">{{ user.name }}</span>
-          <svg v-if="currentUserId === user.id" class="check-icon" viewBox="0 0 16 16" width="14" height="14"><path d="M4 8l3 3 5-5" stroke="#1976D2" stroke-width="2" fill="none"/></svg>
+          <svg v-if="currentUserId === user.id" class="check-icon" viewBox="0 0 16 16" width="14" height="14">
+            <path d="M4 8l3 3 5-5" stroke="#1976D2" stroke-width="2" fill="none" />
+          </svg>
         </div>
       </div>
     </div>
@@ -83,7 +88,8 @@ import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
-import sjsUrl from "./透视表.sjs?url";
+import { startAuditTrailGuide } from '../../guide'
+import sjsUrl from "../../assets/操作留痕.sjs?url";
 
 // OpType 枚举值 → 中文名称映射
 const OP_TYPE_NAMES = {
@@ -436,20 +442,10 @@ export default {
         console.log(this.historyRecords);
       }
     };
-    let showSwitchUser = {
-      text: "切换用户",
-      commandName: "switchUser",
-      iconClass: "switch-user-icon",
-      bigButton: true,
-      execute: () => {
-        // 在这里显示切换用户的弹框
-      }
-    };
     if (!config.commandMap) {
       config.commandMap = {};
     }
     config.commandMap["showAuditPanel"] = showAuditPanel;
-    config.commandMap["switchUser"] = showSwitchUser;
 
     const users = [
       { id: 'user-zhangsan', name: '张三', color: '#5B8FF9' },
@@ -504,6 +500,11 @@ export default {
     },
   },
   methods: {
+    handleStartGuide() {
+      let sheet = this.spread.getActiveSheet()
+      sheet.setValue(0, 0, "使用引导测试")
+      startAuditTrailGuide()
+    },
     switchUser(userId) {
       GC.Spread.Common.UserManager.current(userId);
       this.currentUserId = userId;
@@ -532,10 +533,8 @@ export default {
       // 点击外部关闭用户下拉菜单
       document.addEventListener('click', this.closeUserDropdown);
 
-      fetch(sjsUrl).then(res => {
-        return res.blob()
-      }).then(blob => {
-        this.spread.open(blob, () => {
+      fetch(sjsUrl).then(res => res.blob()).then(blob => {
+        spread.open(blob, () => {
           this.initialSnapshot = spread.collaboration.toSnapshot();
           this.initialTime = formatTime(new Date());
 
@@ -543,7 +542,7 @@ export default {
           spread.collaboration.onChangeSet((changeSet) => {
             console.log(changeSet);
             // 更新左上角位置，没必要记录
-            if(changeSet.ops[0].type == 54 || changeSet.ops[0].type == 68) {
+            if (changeSet.ops[0].type == 54 || changeSet.ops[0].type == 68) {
               return
             }
             if (this.isRestoring || this.isHighlighting) return;
@@ -561,7 +560,6 @@ export default {
           window.spread = spread;
         })
       })
-
     },
 
     restoreVersion(index) {
@@ -677,8 +675,30 @@ export default {
 .show-popup-icon {
   background-image: url("../../assets/audit-trail.svg");
 }
+
 .switch-user-icon {
   background-image: url("../../assets/permission.svg");
+}
+
+.guide-float-btn {
+  position: fixed;
+  top: 56px;
+  right: 12px;
+  z-index: 9999;
+  background: #fff;
+  color: #1890ff;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.guide-float-btn:hover {
+  background: #e6f7ff;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.25);
 }
 </style>
 

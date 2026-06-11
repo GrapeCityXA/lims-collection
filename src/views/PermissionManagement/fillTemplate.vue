@@ -104,7 +104,7 @@ export default {
       },
       spread: null,
       designer: null,
-      id: 1,
+      id: this.$route.params.id,
       loading: false,
       loadingText: '',
       loadingStart: 0,
@@ -158,6 +158,15 @@ export default {
       let sheet = this.spread.getActiveSheet()
       sheet.options.isProtected = true
       let usedRange = sheet.getUsedRange(GC.Spread.Sheets.UsedRangeType.tag)
+      if(!usedRange) {
+        return
+      }
+      if (!usedRange.rowCount || usedRange.rowCount == -1) {
+        usedRange.rowCount = sheet.getRowCount()
+      }
+      if(!usedRange.colCount || usedRange.colCount == -1) {
+        usedRange.colCount = sheet.getColCount()
+      }
       for (let r = usedRange.row; r < usedRange.row + usedRange.rowCount; r++) {
         for (let c = usedRange.col; c < usedRange.col + usedRange.colCount; c++) {
           let tag = sheet.getTag(r, c)

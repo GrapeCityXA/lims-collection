@@ -4,6 +4,7 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
+    <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
     <RoundingPopup :visible="showPopup" :spread="spread" :initialData="currentRuleData" @close="showPopup = false" @confirm="handleConfirm" />
   </div>
 </template>
@@ -28,6 +29,8 @@ import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 
 import RoundingPopup from './popup.vue'
+import { startCustomFormulaGuide } from '../../guide'
+import sjsUrl from "../../assets/数据修约.sjs?url";
 
 // ---- Custom rounding functions ----
 const RoundingFunctions = {
@@ -162,7 +165,6 @@ export default {
             this.currentRuleData = {
               cellPosition: '=' + cellRef,
               rawDataPosition: '',
-              multiRange: 'yes',
               roundType: 'fda',
               conditions: [{ expression: '', interval: '' }],
               fdaPlaces: '2',
@@ -189,6 +191,9 @@ export default {
     }
   },
   methods: {
+    handleStartGuide() {
+      startCustomFormulaGuide()
+    },
     initDesigner(designer) {
       designer.setConfig(this.config)
       const spread = designer.getWorkbook()
@@ -197,12 +202,15 @@ export default {
       sheet.setValue(0, 0, '自定义公式修约 Demo')
       window.spread = spread
       designer.activeRibbonTab("customOperation")
-
-      // Register custom rounding functions
-      Object.values(RoundingFunctions).forEach(Fn => {
-        spread.addCustomFunction(new Fn())
+      fetch(sjsUrl).then(res => res.blob()).then(blob => {
+        spread.open(blob, ()=>{
+          // Register custom rounding functions
+          Object.values(RoundingFunctions).forEach(Fn => {
+            spread.addCustomFunction(new Fn())
+          })
+          spread.addCustomFunction(new (createFdaFunction())())
+        })
       })
-      spread.addCustomFunction(new (createFdaFunction())())
     },
     handleConfirm(formData) {
       console.log('确认修约规则：', formData)
@@ -310,5 +318,26 @@ export default {
 <style>
 .show-popup-icon {
   background-image: url("../../assets/numerical-rounding.svg");
+}
+
+.guide-float-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  background: #fff;
+  color: #1890ff;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.guide-float-btn:hover {
+  background: #e6f7ff;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.25);
 }
 </style>

@@ -231,3 +231,25 @@ sheet.getRange(r, c, 1, 1).backColor('#f0f0f0')
 9. 第三个class=form-row的div，设定上一步的布尔值要用什么样的方式组合，比如1||2，1&&2,1&&(2||3)等等
 10. 第四个class=form-row的div，设定如果单元格值不满足规则时，提示信息是什么
 
+我现在在做页面的操作引导，请你参考DataValidation中的引导方式，开始做对CustomFormula做引导：
+引导顺序如下：
+1. data-id="home"的div，说明用户可以像使用excel一样使用当前页面
+2. data-command="ribbon.showPopup"的div，说明点击后可以对当前选择的单元格设定数据校验的规则，当用户点击下一步的时候，需要点击这一步对应的div
+3. 第一个class=form-row的div，设定要对哪个单元格设定数据修约
+4. 第二个class=form-row的div，计量检定行业都需要保留最原始的数据，这里要设定在做数据修约时，原始数据来源于哪个单元格
+5. 第三个class=form-row的div，选择修约的类型
+6. 第四个class=form-row的div，设定修约后应当保留多少位小数
+
+我看到在引导的时候，弹窗打开后，按理说高亮的应该是单元格位置，但是目前没有任何div被高亮。当我点击下一步之后，显示的是对原始数据的引导，但是高亮的确实单元格位置。我检查了代码，没有发现隐藏的class=form-row的div，这是为什么？
+
+接下来做AuditTrail的页面引导。
+1. data-command=ribbon.showAuditPanel的div，说明点击后可以打开历史版本的侧边栏，点击下一步后，需要点击这个div
+2. 第一个class=record-item的div，这里是历史操作记录的信息，记录了谁在哪里做了什么事情
+3. 第一个class=restore-btn的div，点击按钮可以将表格回退到这个版本
+4. class=user-badge的div，点击后可以切换用户
+
+请再查看一下“权限管理”页面的引导，我希望在引导“开始填报”按钮之前，先点击这个按钮，让弹框出现，同时让弹框也高亮起来，这有可能实现吗，driver.js可以同时高亮两个元素吗？
+
+请查看DataValidation下的index.vue，我在第111行写了导入文件，我希望你在这里帮我完成导入，导入的是assets/数据校验.sjs
+
+我发现一件事情，对于所有需要中途点击的引导，现在都是分成了两个引导来做，但是我发现其实可以在一个引导中就完成的，driver有一个moveNext方法，完全可以在上一步的引导的onNextClick中调用它，这样用户就不用在中间点击一次完成了，你觉得对吗？

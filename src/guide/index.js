@@ -1,6 +1,17 @@
 import { driver } from 'driver.js'
 import 'driver.js/dist/driver.css'
 
+const baseConfig = {
+  showProgress: true,
+  showButtons: ['next', 'previous', 'close'],
+  nextBtnText: '下一步',
+  prevBtnText: '上一步',
+  doneBtnText: '完成',
+  closeBtnText: '关闭',
+  progressText: '{{current}} / {{total}}',
+  popoverClass: 'lims-guide-popover',
+}
+
 /**
  * 各页面的引导步骤配置
  * key: 页面标识，与 startGuide(pageKey) 配合使用
@@ -26,26 +37,6 @@ export const guideSteps = {
       },
     },
   ],
-  permissionManagement: [
-    {
-      element: 'tbody tr:first-child .btn-edit',
-      popover: {
-        title: '编辑模板',
-        description: '点击「编辑模板」可以进入编辑模板页，对报告模板进行设计和权限配置。',
-        side: 'left',
-        align: 'start',
-      },
-    },
-    {
-      element: 'tbody tr:first-child .btn-fill',
-      popover: {
-        title: '开始填报',
-        description: '点击「开始填报」可以选择身份（实验员/分析员），确认后进入对应的填报页面。',
-        side: 'left',
-        align: 'start',
-      },
-    },
-  ],
 }
 
 /**
@@ -57,15 +48,253 @@ export function startGuide(pageKey) {
   if (!steps || steps.length === 0) return
 
   const driverObj = driver({
-    showProgress: true,
-    showButtons: ['next', 'previous', 'close'],
-    nextBtnText: '下一步',
-    prevBtnText: '上一步',
-    doneBtnText: '完成',
-    closeBtnText: '关闭',
-    progressText: '{{current}} / {{total}}',
-    popoverClass: 'lims-guide-popover',
+    ...baseConfig,
     steps,
+  })
+
+  driverObj.drive()
+}
+
+// ===================== 自定义公式修约页面专用引导 =====================
+
+export function startCustomFormulaGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: '[data-id="home"]',
+        popover: {
+          title: 'SpreadJS 表格',
+          description: '您可以像使用 Excel 一样在当前页面中进行数据编辑、公式计算等操作。',
+        },
+      },
+      {
+        element: '[data-command="ribbon.showPopup"]',
+        popover: {
+          title: '数据修约',
+          description: '点击此按钮可以对当前选中的单元格设定数据修约规则。点击「下一步」将自动打开设置面板。',
+          onNextClick: () => {
+            document.querySelector('[data-command="ribbon.showPopup"]')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
+        },
+      },
+      {
+        element: '.popup-body .form-row:nth-of-type(2)',
+        popover: {
+          title: '单元格位置',
+          description: '设定要对哪个单元格设定数据修约。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.popup-body .form-row:nth-of-type(3)',
+        popover: {
+          title: '原始数据位置',
+          description: '计量检定行业都需要保留最原始的数据，这里要设定在做数据修约时，原始数据来源于哪个单元格。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.popup-body .form-row:nth-of-type(4)',
+        popover: {
+          title: '修约类型',
+          description: '选择修约的类型，支持四舍六入五成双和常规修约。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.popup-body .form-row:nth-of-type(5)',
+        popover: {
+          title: '保留位数',
+          description: '设定修约后应当保留多少位小数。',
+          side: 'right',
+        },
+      },
+    ],
+  })
+
+  driverObj.drive()
+}
+
+// ===================== 操作留痕页面专用引导 =====================
+
+export function startAuditTrailGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: '[data-command="ribbon.showAuditPanel"]',
+        popover: {
+          title: '历史版本',
+          description: '点击后可以打开历史版本的侧边栏，查看所有操作记录。点击「下一步」将自动打开侧边栏。',
+          onNextClick: () => {
+            document.querySelector('[data-command="ribbon.showAuditPanel"]')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
+        },
+      },
+      {
+        element: '.sidebar-body .record-item',
+        popover: {
+          title: '操作记录',
+          description: '这里是历史操作记录的信息，记录了谁在哪里做了什么事情。',
+          side: 'left',
+        },
+      },
+      {
+        element: '.sidebar-body .restore-btn',
+        popover: {
+          title: '还原版本',
+          description: '点击此按钮可以将表格回退到该版本的状态。',
+          side: 'left',
+        },
+      },
+      {
+        element: '.user-badge',
+        popover: {
+          title: '切换用户',
+          description: '点击可以切换当前操作的用户身份，不同用户的操作会被分别记录。',
+          side: 'bottom',
+        },
+      },
+    ],
+  })
+
+  driverObj.drive()
+}
+
+// ===================== 数据校验页面专用引导 =====================
+
+export function startDataValidationGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: '[data-id="home"]',
+        popover: {
+          title: 'SpreadJS 表格',
+          description: '您可以像使用 Excel 一样在当前页面中进行数据编辑、公式计算等操作。',
+        },
+      },
+      {
+        element: '[data-command="ribbon.showPopup"]',
+        popover: {
+          title: '数据校验规则',
+          description: '点击此按钮可以为当前选中的单元格设定数据校验规则。点击「下一步」将自动打开设置面板。',
+          onNextClick: () => {
+            document.querySelector('[data-command="ribbon.showPopup"]')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
+        },
+      },
+      {
+        element: '.popup-body > .form-row:first-of-type',
+        popover: {
+          title: '单元格位置',
+          description: '设定要对哪个单元格设定数据校验规则。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.popup-body > .form-row:nth-of-type(2)',
+        popover: {
+          title: '规则名称',
+          description: '为当前校验规则设定一个名称，方便后续管理和识别。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.values-list .value-row:first-of-type',
+        popover: {
+          title: '设定校验值',
+          description: '设定数据校验要用到的单元格，名称为 a、b、c 等，一般来说 a 要和单元格位置保持一致。',
+          side: 'bottom',
+        },
+      },
+      {
+        element: '.value-actions .link-btn',
+        popover: {
+          title: '添加值',
+          description: '点击可添加更多要用到的单元格变量。',
+          side: 'bottom',
+        },
+      },
+      {
+        element: '.condition-row:first-of-type',
+        popover: {
+          title: '条件设置',
+          description: '设定单元格的值需要满足哪些要求，比如 a>100&&b>a 等等，此字符串将解析为一个布尔值，标记为 1、2、3。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.conditions-list + .link-btn',
+        popover: {
+          title: '添加条件',
+          description: '点击可添加更多的条件要求。',
+          side: 'bottom',
+        },
+      },
+      {
+        element: '.section .form-row',
+        popover: {
+          title: '公式组合',
+          description: '设定上一步布尔值的组合方式，比如 1||2、1&&2、1&&(2||3) 等等。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.popup-body > .form-row:last-of-type',
+        popover: {
+          title: '提示信息',
+          description: '设定当单元格值不满足规则时，显示给用户的提示信息。',
+          side: 'right',
+        },
+      },
+    ],
+  })
+
+  driverObj.drive()
+}
+
+// ===================== 权限管理页面专用引导 =====================
+
+export function startPermissionManagementGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: 'tbody tr:first-child .btn-edit',
+        popover: {
+          title: '编辑模板',
+          description: '点击「编辑模板」可以进入编辑模板页，对报告模板进行设计和权限配置。',
+          side: 'left',
+          align: 'start',
+        },
+      },
+      {
+        element: 'tbody tr:first-child .btn-fill',
+        popover: {
+          title: '开始填报',
+          description: '点击「开始填报」可以选择身份（实验员/分析员），确认后进入对应的填报页面。点击「下一步」将自动打开弹窗。',
+          side: 'left',
+          align: 'start',
+          onNextClick: () => {
+            document.querySelector('tbody tr:first-child .btn-fill')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
+        },
+      },
+      {
+        element: '.modal-container',
+        popover: {
+          title: '选择填报身份',
+          description: '点击「开始填报」后会弹出此弹窗，可以选择以实验员或分析员的身份进入填报页面。',
+          side: 'left',
+        },
+      },
+    ],
   })
 
   driverObj.drive()
