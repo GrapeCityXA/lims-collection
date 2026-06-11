@@ -299,3 +299,67 @@ export function startPermissionManagementGuide() {
 
   driverObj.drive()
 }
+
+// ===================== 编辑模板页面专用引导 =====================
+
+export function startEditTemplateGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: '#vp_vp',
+        popover: {
+          title: 'SpreadJS 表格',
+          description: '在表格中选中单元格后右键，可以打开上下文菜单进行权限管理。点击「下一步」将自动打开右键菜单。',
+          onNextClick: () => {
+            const element = document.getElementById('vp_vp');
+            // 创建一个 contextmenu 事件
+            const event = new MouseEvent('contextmenu', {
+              bubbles: true,      // 事件是否冒泡
+              cancelable: true,   // 是否可取消（阻止默认菜单）
+              view: window,
+              button: 2,          // 右键（0左键, 1中键, 2右键）
+              buttons: 2,         // 表示右键被按下（按位掩码）
+              clientX: 300,       // 可选：鼠标X坐标
+              clientY: 300        // 可选：鼠标Y坐标
+            });
+            // 在目标元素上触发事件
+            element.dispatchEvent(event);
+            // 等菜单渲染后，找到"权限管理"文本的元素，给其父级加上 id
+            setTimeout(() => {
+              const all = document.querySelectorAll('li, [role="menuitem"], .context-menu-item')
+              for (const el of all) {
+                if (el.textContent.trim().startsWith('权限管理')) {
+                  el.id = 'guide-perm-menu-item'
+                  break
+                }
+              }
+              driverObj.moveNext()
+            }, 300)
+          },
+        },
+      },
+      {
+        element: '#guide-perm-menu-item',
+        popover: {
+          title: '权限管理',
+          description: '点击此菜单可以打开配置权限管理的弹窗，设置哪些身份可以编辑选中的单元格。',
+          onNextClick: () => {
+            document.querySelector('#guide-perm-menu-item')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
+        },
+      },
+      {
+        element: '.perm-options',
+        popover: {
+          title: '选择身份',
+          description: '这里可以选择你想要配置的可以编辑此单元格的身份。',
+          side: 'left',
+        },
+      },
+    ],
+  })
+
+  driverObj.drive()
+}

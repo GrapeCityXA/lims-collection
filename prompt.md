@@ -253,3 +253,9 @@ sheet.getRange(r, c, 1, 1).backColor('#f0f0f0')
 请查看DataValidation下的index.vue，我在第111行写了导入文件，我希望你在这里帮我完成导入，导入的是assets/数据校验.sjs
 
 我发现一件事情，对于所有需要中途点击的引导，现在都是分成了两个引导来做，但是我发现其实可以在一个引导中就完成的，driver有一个moveNext方法，完全可以在上一步的引导的onNextClick中调用它，这样用户就不用在中间点击一次完成了，你觉得对吗？
+
+接下来对PermissionManagement/editTemplate进行用户引导：
+1. 文本内容为“权限管理”的父级，表明点击此菜单可以打开配置权限管理的弹窗
+2. class=perm-options的div，这里可以选择你想要配置的可以编辑此单元格的身份
+
+不要自由发挥，第二步是：文本内容为“权限管理”的父级，而不是[data-command="contextMenu.permissionMgr"]

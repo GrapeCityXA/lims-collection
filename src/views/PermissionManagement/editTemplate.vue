@@ -4,6 +4,7 @@
       <gc-spread-sheets-designer :styleInfo="styleInfo" @designerInitialized="initDesigner">
       </gc-spread-sheets-designer>
     </div>
+    <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
     <Transition name="loading-fade">
       <div v-if="loading" class="loading-mask">
         <div class="loading-spinner">
@@ -69,6 +70,7 @@ import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
+import { startEditTemplateGuide } from '../../guide'
 
 export default {
   name: 'EditTemplate',
@@ -171,6 +173,9 @@ export default {
     }
   },
   methods: {
+    handleStartGuide() {
+      startEditTemplateGuide()
+    },
     initDesigner(designer) {
       designer.setConfig(this.config)
       const spread = designer.getWorkbook()
@@ -241,6 +246,27 @@ export default {
 .permission-icon {
   background-image: url("../../assets/permission.svg");
   background-size: contain;
+}
+
+.guide-float-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  background: #fff;
+  color: #1890ff;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.guide-float-btn:hover {
+  background: #e6f7ff;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.25);
 }
 </style>
 
@@ -350,7 +376,7 @@ export default {
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.35);
-  z-index: 99999;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
