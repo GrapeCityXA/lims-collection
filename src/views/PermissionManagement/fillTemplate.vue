@@ -12,6 +12,12 @@
         </div>
       </div>
     </Transition>
+    <Transition name="toast-fade">
+      <div v-if="toast.show" :class="['toast', toast.type]">
+        <span class="toast-icon">{{ toast.type === 'success' ? '✓' : '✕' }}</span>
+        <span>{{ toast.message }}</span>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -33,6 +39,11 @@ import "@grapecity-software/spread-sheets-resources-zh";
 import "@grapecity-software/spread-sheets-designer-resources-cn";
 import "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
+import { API_BASE } from '../../config'
+
+//Please provide valid license key.
+GC.Spread.Sheets.LicenseKey = "GrapeCity-Internal-Use-Only,E562651991126827#B1swIZzxWYmpjIyNHZisnOiwmbBJye0ICRiwiI34TUNZTd596K6tiWGJWeuNVQ4oEOlFWN0l5R9UHTQFERoVUM7kGanZWZzlzd0pkUtpUW6EjYxp5QsxUWh54TPl6UCl4NrQ5Sud5Z9dnQE9GWkRDeTJ4bwMkZCd5dkBlNpZFdv2kb7EVc9NHcwxEZIJVaS94UoNGc0pEZQJ7MMd5UWdWYOZGRnxkZWlTUm56bBBzTZRjd0JlSOdVR9dnWqlGN8tUT8QUUFhEU4tUZQlXSxlmYxlmczo6K03yVxNnMPZFMyUmeCdVezBFUvgGOOBjbFd6RyFHVHVncFJTQ4I5R6VXVmNEZmRzT8k4NZFGasdHUrImeY9GV6VWVSxmY7ZHeGh5ak56dkJ7KhZXYUFXVUJjZkdWe8IlcpVmS0VzLqZnSLVnbTlkZQZjM9MTYZdTSuFUaqBHTyJjQyolNNdTQpFjZC9kdGJGaBVncwcGcNx6NldkTkxkI0IyUiwiI7UTM7UzQ9YjI0ICSiwSN6kjNzgTMxgTM0IicfJye=#Qf35VfiEzQRdlI0IyQiwiI9EjL6BSKONEKTpEIkFWZyB7UiojIOJyebpjIkJHUiwiI6EDOzIDMggTMxETNyAjMiojI4J7QiwiIwpmLzVXajNXZt9iKs2WauMXdpN6cl5mLqwCcq9ybj9Se4l6YlBXYydmLqwicr9ybj9yc5l6YzVWbuoCLt36YuMXdpN6cl5mLqwibj9SbvNmL9RXajVGchJ7ZuoCLt36YuYXZklHdpNWZwFmcn9iKsA7b49yc5l6YzVWbuoCLt36YukHdpNWZwFmcn9iKsMXduMXdpN6cl5mLqwCcq9ybj9yc5l6YzVWbuoCLytmLvNmL9RXajVGchJ7ZuoiI0IyctRkIsIycs36bUJXZw3GblZXZEJiOiEmTDJCLlVnc4pjIsZXRiwiI7IDO6ITMxkTOxUjNyYTNiojIklkIs4XXiQnchh6QhRXYEJCLi86bpRXYy3mYhxGbvNkIsISSBJCLiQXZlh6U4RnbhdkIsICdlVGaTRncvBXZSJCLiUGbiFGV43mdpBlIbpjIMxNZ";
+GC.Spread.Sheets.Designer.LicenseKey = "GrapeCity-Internal-Use-Only,E355896284189812#B1JpBInxmZiwSZzxWYmpjIyNHZisnOiwmbBJye0ICRiwiI34zZpZzZrYGS0VzMVp5TEd5dJx4LMhXbzEFV8gWNRJ7dSJTMxRHRK3SbtdWUtlXUhx6cSd7K6hDUlVkSEBjSoh4KwEje8E7NiFneR3WSxcmYT3iSIZDcHljZMdWRr2EO0tWOxkjTUlHdjN4UKd4T5N5dLNkZlVzR6AnYEFzLu5WM6R5cBJzbVNTbytkW5QTRQdXan3ibp3UUFBneadHcIx6c5lGZtZ7M6hGaCN7YLlVO4wWUDZnZZdWbNpENrFXO4RzKpRkV8EVWB5WSxRnc4tEZvNDS7hDbJpHd4old7pFS4hzRll7b9dzMTtGaKhUOkxmZN5ESXZWehNkR7clNzomTnBja0FlZzRmYw3kb0JUcVpGaoNXQYF7M8FnaNp6Mj3CVOJWe8dndvVTZnxmTyVGZSVjVi9USrcXd5llMGZkZCVFRzNzSRp7VMh4ZjhUNzNjWJxmdYNkI0IyUiwiI5YkRyczMxQjI0ICSiwCM9MDM4kzN8ETM0IicfJye35XX3JySUljRiojIDJCLikTMuYHIp84Qo86bkRWQtIXZudWazVGRtMlSkFWZyB7UiojIOJyebpjIkJHUiwiIzADN4IDMggTMxETNyAjMiojI4J7QiwiIwpmLvNmL9RXajVGchJ7ZuoCLwpmLvNmLzVXajNXZt9iKs46bj9Se4l6YlBXYydmLqwybp9yc5l6YzVWbuoCLytmLvNmL9RXajVGchJ7ZuoCLuNmLt36YukHdpNWZwFmcn9iKs46bj9idlRWe4l6YlBXYydmLqwyc59yc5l6YzVWbuoCLw3GduMXdpN6cl5mLqwSbvNmLzVXajNXZt9iKsAnauMXdpN6cl5mLqwicr9ybj9yc5l6YzVWbuoiI0IyctRkIsIycs36bUJXZw3GblZXZEJiOiEmTDJCLlVnc4pjIsZXRiwiIyEDO9gTM4gjM6kDO5UzMiojIklkIs4XXiQnchh6QhRXYEJCLiQXZlh6U4RnbhdkIsIibvlGdhJ7biFGbs36QiwiIJFkIsICdlVGaTRncvBXZSJCLiUGbiFGV43mdLBPI";
 
 export default {
   name: 'FillTemplate',
@@ -71,27 +82,14 @@ export default {
       commandName: "saveData",
       iconClass: "save-template-icon",
       bigButton: true,
-      execute: () => {
-        // this.loading = true
-        // this.loadingText = '正在保存数据...'
-        // this.loadingStart = Date.now()
-        // this.spread.save(async (blob) => {
-        //   try {
-        //     let formData = new FormData()
-        //     formData.append("template", blob)
-        //     formData.append("id", this.id)
-        //     const res = await fetch('http://localhost:8081/template/save', {
-        //       method: 'POST',
-        //       body: formData
-        //     })
-        //     if (!res.ok) throw new Error(res.statusText)
-        //     await this.hideLoading()
-        //     this.showToast('保存成功', 'success')
-        //   } catch (e) {
-        //     await this.hideLoading()
-        //     this.showToast('保存模板失败：' + e.message, 'error')
-        //   }
-        // })
+      execute: async () => {
+        this.loading = true
+        this.loadingText = '正在保存数据...'
+        this.loadingStart = Date.now()
+        let data = this.spread.getActiveSheet().getDataSource().getSource()
+        console.log(data)
+        await this.hideLoading()
+        this.showToast('保存成功', 'success')
       }
     }
     config.commandMap.saveData = saveData
@@ -108,7 +106,8 @@ export default {
       loading: false,
       loadingText: '',
       loadingStart: 0,
-      currentUserRole: ""
+      currentUserRole: "",
+      toast: { show: false, message: '', type: 'success' },
     }
   },
   mounted() {
@@ -129,13 +128,15 @@ export default {
       this.loadingText = '正在加载模板...'
       this.loadingStart = Date.now()
       try {
-        const res = await fetch(`http://localhost:8081/template/${this.id}`, {
+        const res = await fetch(`${API_BASE}/template/${this.id}`, {
           method: 'GET'
         })
         if (!res.ok) throw new Error(res.statusText)
         const blob = await res.blob()
         this.spread.open(blob, async () => {
           console.log("拉取成功")
+          let sheet = this.spread.getActiveSheet()
+          sheet.setDataSource(new GC.Spread.Sheets.Bindings.CellBindingSource({}))
           this.setPermissions()
           this.bindEvent()
           await this.hideLoading()
@@ -145,6 +146,10 @@ export default {
         alert('拉取模板失败' + e.message)
         this.bindEvent()
       }
+    },
+    showToast(message, type = 'success') {
+      this.toast = { show: true, message, type }
+      setTimeout(() => { this.toast.show = false }, 2000)
     },
     async hideLoading() {
       const elapsed = Date.now() - this.loadingStart
@@ -158,13 +163,13 @@ export default {
       let sheet = this.spread.getActiveSheet()
       sheet.options.isProtected = true
       let usedRange = sheet.getUsedRange(GC.Spread.Sheets.UsedRangeType.tag)
-      if(!usedRange) {
+      if (!usedRange) {
         return
       }
       if (!usedRange.rowCount || usedRange.rowCount == -1) {
         usedRange.rowCount = sheet.getRowCount()
       }
-      if(!usedRange.colCount || usedRange.colCount == -1) {
+      if (!usedRange.colCount || usedRange.colCount == -1) {
         usedRange.colCount = sheet.getColCount()
       }
       for (let r = usedRange.row; r < usedRange.row + usedRange.rowCount; r++) {
@@ -263,5 +268,53 @@ export default {
 .loading-fade-enter-from,
 .loading-fade-leave-to {
   opacity: 0;
+}
+
+
+/* Toast 提示 */
+.toast {
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.toast.success {
+  background: #f6ffed;
+  color: #52c41a;
+  border: 1px solid #b7eb8f;
+}
+
+.toast.error {
+  background: #fff2f0;
+  color: #ff4d4f;
+  border: 1px solid #ffccc7;
+}
+
+.toast-icon {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.toast-fade-enter-active {
+  transition: all 0.3s ease;
+}
+
+.toast-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-12px);
 }
 </style>

@@ -102,6 +102,7 @@
 
 <script>
 import { startGuide } from '../../guide'
+import { API_BASE } from '../../config'
 
 const MOCK_DATA = generateMockData()
 
@@ -220,7 +221,7 @@ export default {
     },
     async handleBatchDownload() {
       try {
-        const res = await fetch('http://localhost:8081/report/batch-export', {
+        const res = await fetch(`${API_BASE}/report/batch-export`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids: this.selectedIds }),
