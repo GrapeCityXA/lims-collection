@@ -106,7 +106,8 @@ export default {
         this.spread.save(async (blob) => {
           try {
             let formData = new FormData()
-            formData.append("template", blob)
+            let file = new File([blob], `${this.id}.sjs`, { type: "application/zip" })
+            formData.append("template", file)
             formData.append("id", this.id)
             const res = await fetch(`${API_BASE}/template/save`, {
               method: 'POST',

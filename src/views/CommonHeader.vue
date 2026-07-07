@@ -2,7 +2,7 @@
     <header class="page__container__header">
         <span class="el-icon-delete-solid"></span>
         <div class="header__logo">
-            <img src="../assets/spJS_横版_128.a2806b.png">
+            <img src="../assets/spjs_logo.png">
         </div>
         <div class="site_header-hamburger" expanded="true">
             <div class="hamburger-container">
