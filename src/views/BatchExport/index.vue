@@ -24,9 +24,13 @@
         <button class="btn btn-default" @click="handleReset">重置</button>
         <div class="search-spacer"></div>
         <button class="btn btn-guide" @click="handleStartGuide">使用引导</button>
-        <button class="btn btn-primary btn-batch-download" :disabled="selectedIds.length === 0" @click="handleBatchDownload">
+        <button class="btn btn-primary btn-batch-download" :disabled="selectedIds.length === 0 || isDownloading" @click="handleBatchDownload">
           批量下载<template v-if="selectedIds.length > 0">（已选 {{ selectedIds.length }} 项）</template>
         </button>
+        <span v-if="isDownloading" class="download-indicator">
+          <span class="download-spinner"></span>
+          正在处理中...
+        </span>
       </div>
     </div>
 
@@ -145,6 +149,7 @@ export default {
       pageSize: 20,
       gotoPage: null,
       tableData: MOCK_DATA,
+      isDownloading: false,
     }
   },
   computed: {
@@ -220,6 +225,7 @@ export default {
       }
     },
     async handleBatchDownload() {
+      this.isDownloading = true
       try {
         const res = await fetch(`${API_BASE}/report/batch-export`, {
           method: 'POST',
@@ -236,6 +242,8 @@ export default {
         URL.revokeObjectURL(url)
       } catch (e) {
         alert('批量导出失败：' + e.message)
+      } finally {
+        this.isDownloading = false
       }
     },
     jumpToPage() {
@@ -365,6 +373,31 @@ export default {
 .btn-primary:disabled {
   background: #1890ff;
   border-color: #1890ff;
+}
+
+.download-indicator {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  gap: 6px;
+  color: #1890ff;
+  font-size: 13px;
+}
+
+.download-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1890ff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: download-spin 0.8s linear infinite;
+}
+
+@keyframes download-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 表格 */

@@ -54,7 +54,7 @@
 
 <script>
 import "@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css";
-import "@grapecity-software/spread-sheets-designer/styles/gc.spread.sheets.designer.min.css";
+import "@grapecity-software/spread-sheets-designer/styles/gc.spread.sheets.designer.light.min.css";
 import * as GC from "@grapecity-software/spread-sheets";
 import "@grapecity-software/spread-sheets-print";
 import "@grapecity-software/spread-sheets-shapes";

@@ -66,6 +66,10 @@ export function startCustomFormulaGuide() {
         popover: {
           title: 'SpreadJS 表格',
           description: '您可以像使用 Excel 一样在当前页面中进行数据编辑、公式计算等操作。',
+          onNextClick: () => {
+            document.querySelector('[data-id="customOperation"]')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          },
         },
       },
       {
@@ -175,6 +179,10 @@ export function startDataValidationGuide() {
         popover: {
           title: 'SpreadJS 表格',
           description: '您可以像使用 Excel 一样在当前页面中进行数据编辑、公式计算等操作。',
+          onNextClick: () => {
+            document.querySelector('[data-id="customOperation"]')?.click()
+            setTimeout(() => driverObj.moveNext(), 100)
+          }
         },
       },
       {
@@ -356,6 +364,92 @@ export function startEditTemplateGuide() {
           title: '选择身份',
           description: '这里可以选择你想要配置的可以编辑此单元格的身份。',
           side: 'left',
+        },
+      },
+    ],
+  })
+
+  driverObj.drive()
+}
+
+// ===================== 表格标题行分页重复页面专用引导 =====================
+
+export function startTableHeaderRepeatGuide() {
+  const driverObj = driver({
+    ...baseConfig,
+    steps: [
+      {
+        element: '.setDataSource',
+        popover: {
+          title: '设置数据源',
+          description: '这里可以切换不同长度的数据源：长数据用于演示分页效果，短数据用于快速预览。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.pageBox',
+        popover: {
+          title: '分页信息',
+          description: '这里显示当前 sheet 的打印分页情况，包括总页数以及每一页对应的行范围。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.genRepeatedHeaders',
+        popover: {
+          title: '生成重复表头',
+          description: '基于分页信息，动态地自动在每一页顶部插入重复的表格标题行。点击「下一步」将自动在表格区域执行右键，演示如何把选中行设置为可重复的表格标题行。',
+          side: 'right',
+          onNextClick: () => {
+            const element = document.getElementById('vp_vp');
+            // 创建一个 contextmenu 事件
+            const event = new MouseEvent('contextmenu', {
+              bubbles: true,
+              cancelable: true,
+              view: window,
+              button: 2,
+              buttons: 2,
+              clientX: 400,
+              clientY: 300
+            });
+            element.dispatchEvent(event);
+            // 等菜单渲染后，找到"设置为表格标题行"文本的元素，给其父级的父级加上 id
+            setTimeout(() => {
+              const all = document.querySelectorAll('li, [role="menuitem"], .context-menu-item')
+              for (const el of all) {
+                if (el.textContent.trim().startsWith('设置为表格标题行')) {
+                  const target = el.parentElement || el
+                  target.id = 'guide-set-header-menu-item'
+                  break
+                }
+              }
+              driverObj.moveNext()
+            }, 300)
+          },
+        },
+      },
+      {
+        element: '#guide-set-header-menu-item',
+        popover: {
+          title: '设置为表格标题行',
+          description: '点击此菜单可以把当前选中的行设置为表格标题行，该行会在每一页打印分页时重复出现。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.printPreview',
+        popover: {
+          title: '打印预览',
+          description: '点击此按钮会先生成重复表头，再打开打印预览弹框，可以在预览中查看最终的打印效果。',
+          side: 'right',
+        },
+      },
+      {
+        element: '.panel-section:last-of-type',
+        popover: {
+          title: '已设置表头列表',
+          description: '这里展示了当前 sheet 中所有已设置为可重复表格标题行的范围，可以在此删除不再需要的表头。',
+          side: 'right',
         },
       },
     ],

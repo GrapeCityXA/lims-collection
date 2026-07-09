@@ -71,7 +71,7 @@
 
 <script>
 import "@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css";
-import "@grapecity-software/spread-sheets-designer/styles/gc.spread.sheets.designer.min.css";
+import "@grapecity-software/spread-sheets-designer/styles/gc.spread.sheets.designer.light.min.css";
 import * as GC from "@grapecity-software/spread-sheets";
 import "@grapecity-software/spread-sheets-print";
 import "@grapecity-software/spread-sheets-shapes";
@@ -89,7 +89,7 @@ import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 import { startAuditTrailGuide } from '../../guide'
-import sjsUrl from "../../assets/操作留痕.sjs?url";
+import sjsUrl from "../../assets/opAudit.sjs?url";
 
 //Please provide valid license key.
 GC.Spread.Sheets.LicenseKey = "GrapeCity-Internal-Use-Only,E562651991126827#B1swIZzxWYmpjIyNHZisnOiwmbBJye0ICRiwiI34TUNZTd596K6tiWGJWeuNVQ4oEOlFWN0l5R9UHTQFERoVUM7kGanZWZzlzd0pkUtpUW6EjYxp5QsxUWh54TPl6UCl4NrQ5Sud5Z9dnQE9GWkRDeTJ4bwMkZCd5dkBlNpZFdv2kb7EVc9NHcwxEZIJVaS94UoNGc0pEZQJ7MMd5UWdWYOZGRnxkZWlTUm56bBBzTZRjd0JlSOdVR9dnWqlGN8tUT8QUUFhEU4tUZQlXSxlmYxlmczo6K03yVxNnMPZFMyUmeCdVezBFUvgGOOBjbFd6RyFHVHVncFJTQ4I5R6VXVmNEZmRzT8k4NZFGasdHUrImeY9GV6VWVSxmY7ZHeGh5ak56dkJ7KhZXYUFXVUJjZkdWe8IlcpVmS0VzLqZnSLVnbTlkZQZjM9MTYZdTSuFUaqBHTyJjQyolNNdTQpFjZC9kdGJGaBVncwcGcNx6NldkTkxkI0IyUiwiI7UTM7UzQ9YjI0ICSiwSN6kjNzgTMxgTM0IicfJye=#Qf35VfiEzQRdlI0IyQiwiI9EjL6BSKONEKTpEIkFWZyB7UiojIOJyebpjIkJHUiwiI6EDOzIDMggTMxETNyAjMiojI4J7QiwiIwpmLzVXajNXZt9iKs2WauMXdpN6cl5mLqwCcq9ybj9Se4l6YlBXYydmLqwicr9ybj9yc5l6YzVWbuoCLt36YuMXdpN6cl5mLqwibj9SbvNmL9RXajVGchJ7ZuoCLt36YuYXZklHdpNWZwFmcn9iKsA7b49yc5l6YzVWbuoCLt36YukHdpNWZwFmcn9iKsMXduMXdpN6cl5mLqwCcq9ybj9yc5l6YzVWbuoCLytmLvNmL9RXajVGchJ7ZuoiI0IyctRkIsIycs36bUJXZw3GblZXZEJiOiEmTDJCLlVnc4pjIsZXRiwiI7IDO6ITMxkTOxUjNyYTNiojIklkIs4XXiQnchh6QhRXYEJCLi86bpRXYy3mYhxGbvNkIsISSBJCLiQXZlh6U4RnbhdkIsICdlVGaTRncvBXZSJCLiUGbiFGV43mdpBlIbpjIMxNZ";
@@ -507,6 +507,7 @@ export default {
     handleStartGuide() {
       let sheet = this.spread.getActiveSheet()
       sheet.setValue(0, 0, "使用引导测试")
+      this.designer.activeRibbonTab("customOperation")
       startAuditTrailGuide()
     },
     switchUser(userId) {
@@ -532,6 +533,7 @@ export default {
     initDesigner(designer) {
       designer.setConfig(this.config);
       const spread = designer.getWorkbook();
+      this.designer = designer
       this.spread = markRaw(spread);
       designer.activeRibbonTab("customOperation")
       // 点击外部关闭用户下拉菜单

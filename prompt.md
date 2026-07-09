@@ -267,3 +267,15 @@ sheet.getRange(r, c, 1, 1).backColor('#f0f0f0')
 有两点需要你修改一下：
 1. 文章中出现了大量的代码片段，这是不合适的，应该尽可能减少代码的出现频率。
 2. 每篇文章前面都有一个小故事，有些故事就显得太过于刻意了，这点可以再调整一下，如果实在没有好的切入点，也可以不要放故事。
+
+你可以看到`src/views/TableHeaderRepeat/index.vue`中，第24行有一个pre标签，它里面可能包含很多代码，我希望这一块能默认折叠，否则可能占据太多空间，帮我修改。
+
+我添加了一个class是setDataSource的div，请让里面的两个button分两行展示
+
+请你参考其他页面中guide的写法，在`src/views/TableHeaderRepeat/index.vue`中也添加一个使用引导，使用引导分为以下几步：
+1. class=setDataSource的div，用于设置不同长度的数据源
+2. class=pageBox的div，显示当前的分页信息
+3. class=genRepeatedHeaders的div，基于分页信息，动态生成重复表头，点击下一步时，在spreadjs表格区域执行点击鼠标右键的命令（参考`src/guide/index.js`中的startEditTemplateGuide函数）
+4. 弹框中文字为“设置为表格标题行”的div的父级的父级，用于设置当前行在打印分页时，是可重复的行
+5. class=printPreview的div，打开打印预览的弹框
+6. class=panel-section的div，所有已经设置了重复表头的列表

@@ -39,6 +39,12 @@ const routes = [
     meta: { title: '权限管理', icon: '🔒' },
   },
   {
+    path: '/table-header-repeat',
+    name: 'TableHeaderRepeat',
+    component: () => import('../views/TableHeaderRepeat/index.vue'),
+    meta: { title: '重复表格标题行', icon: '📋' },
+  },
+  {
     path: '/edit-template/:id',
     name: 'EditTemplate',
     component: () => import('../views/PermissionManagement/editTemplate.vue'),

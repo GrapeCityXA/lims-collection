@@ -53,6 +53,12 @@ export default {
           icon: '🔒',
           description: '基于角色的单元格级权限控制',
         },
+        {
+          path: '/table-header-repeat',
+          title: '重复表格标题行',
+          icon: '📋',
+          description: '打印时自动按分页情况重复插入多段表格标题行',
+        },
       ],
     }
   },
