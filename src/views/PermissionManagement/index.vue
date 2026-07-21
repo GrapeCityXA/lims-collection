@@ -89,6 +89,14 @@
       </div>
     </div>
 
+    <!-- 加载遮罩 -->
+    <div v-if="loading" class="loading-mask">
+      <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">{{ loadingText }}</div>
+      </div>
+    </div>
+
     <!-- 身份选择弹窗 -->
     <Transition name="modal">
       <div v-if="showRoleDialog" class="modal-mask" @click.self="showRoleDialog = false">
@@ -178,6 +186,8 @@ export default {
       showRoleDialog: false,
       activeRow: null,
       selectedRole: '',
+      loading: false,
+      loadingText: '正在跳转，请稍候...',
       roles: [
         { value: 'experimenter', label: '实验员', icon: '🧪', desc: '负责实验数据的录入与填报' },
         { value: 'analyst', label: '分析员', icon: '📊', desc: '负责数据的审核与分析确认' },
@@ -242,7 +252,14 @@ export default {
       this.searchForm.department = ''
     },
     handleEditTemplate(row) {
-      this.$router.push({ name: 'EditTemplate', params: { id: row.id } })
+      this.loadingText = '正在打开编辑模板，请稍候...'
+      this.loading = true
+      this.$router
+        .push({ name: 'EditTemplate', params: { id: row.id } })
+        .catch(() => {})
+        .finally(() => {
+          this.loading = false
+        })
     },
     handleStartFill(row) {
       this.activeRow = row
@@ -251,11 +268,18 @@ export default {
     },
     confirmRole() {
       if (!this.selectedRole) return
-      this.$router.push({
-        name: 'FillTemplate',
-        params: { id: this.activeRow.id, role: this.selectedRole },
-      })
+      this.loadingText = '正在打开填报页，请稍候...'
+      this.loading = true
       this.showRoleDialog = false
+      this.$router
+        .push({
+          name: 'FillTemplate',
+          params: { id: this.activeRow.id, role: this.selectedRole },
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.loading = false
+        })
     },
     jumpToPage() {
       if (this.gotoPage >= 1 && this.gotoPage <= this.totalPages) {
@@ -586,6 +610,52 @@ export default {
 
 .goto-input:focus {
   border-color: #1890ff;
+}
+
+/* 加载遮罩 */
+.loading-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.6);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-box {
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: 8px;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+
+.loading-text {
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 弹窗遮罩 */
