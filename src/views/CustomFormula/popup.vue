@@ -93,6 +93,7 @@
 import "@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css";
 import * as GC from "@grapecity-software/spread-sheets";
 import { markRaw } from "vue";
+import { toast } from "../../components/Toast";
 
 export default {
   name: 'RoundingPopup',
@@ -282,6 +283,12 @@ export default {
     },
     handleConfirm() {
       const formData = this.collectFormData();
+      const cellPos = (formData.cellPosition || '').trim().toUpperCase();
+      const rawPos = (formData.rawDataPosition || '').trim().toUpperCase();
+      if (cellPos && rawPos && cellPos === rawPos) {
+        toast.error('单元格位置与原始数据位置不能相同，请重新选择');
+        return;
+      }
       this.$emit('confirm', formData);
       this.$emit('close');
     },
