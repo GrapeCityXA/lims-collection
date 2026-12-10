@@ -1,0 +1,77 @@
+/* 英文 / 数字优先 Inter（字体 CDN），中文按官网字体栈回退到系统字体 */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://gcdn-cdn.grapecity.com.cn/fonts/Inter-4.1/web/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://gcdn-cdn.grapecity.com.cn/fonts/Inter-4.1/web/Inter-SemiBold.woff2") format("woff2");
+}
+
+:root {
+  --font-sans:
+    "Inter",
+    "Microsoft YaHei",
+    "微软雅黑",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Noto Sans",
+    "Liberation Sans",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Noto Sans CJK SC",
+    "Noto Sans SC",
+    "WenQuanYi Micro Hei",
+    system-ui,
+    sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* 通用头部要求 body 纵向 flex 并占满视口，.app-body 占满剩余空间 */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* SpreadJS 单元格编辑器输入层，字体与页面保持一致 */
+[gcuielement="gcEditingInput"] {
+  font-family: var(--font-sans) !important;
+}
+
+#app {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+/* 全屏 Designer 页面的高度链条：.app-body → #app → .demo-page → .spread-container */
+.demo-page,
+.spread-container {
+  height: 100%;
+}

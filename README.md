@@ -27,6 +27,7 @@
 - **Vite 8** 构建
 - **SpreadJS 19.1**：`@grapecity-software/spread-sheets`、`spread-sheets-designer-vue`、IO、打印、PDF、协作等模块
 - **driver.js 1.4**：页面内分步使用引导
+- **Inter 字体（字体 CDN）+ 系统中文回退**：页面 CSS 与 SpreadJS 画布统一字体栈
 - **pnpm** 包管理（仓库内为 `pnpm-lock.yaml`）
 
 ## 快速开始
@@ -59,17 +60,21 @@ http://localhost:5173/spreadjs/demos/lims/
 
 ```
 ├── index.html                 # 入口 HTML（含 GTM / Google Analytics）
+├── public/
+│   ├── site-header.css        # 官网通用头部样式（来自 _shared/site-header）
+│   └── spjs_logo.png          # 通用头部 logo
 ├── vite.config.js             # base 路径与 Vue 插件
 ├── src/
-│   ├── main.js                # 注册 SpreadJS Designer / Vue 表格组件
+│   ├── main.js                # 注册 SpreadJS Designer / Vue 表格组件，引入全局样式
 │   ├── router/index.js        # 路由表 + 按页面设置标题与 emoji favicon
-│   ├── config.js              # API_BASE
+│   ├── config.js              # API_BASE、GitHub 仓库地址
 │   ├── guide/index.js         # 各页面的 driver.js 引导步骤
 │   ├── components/Toast/      # 全局 Toast
-│   ├── assets/                # .sjs 示例工作簿、图标与 SVG
+│   ├── assets/                # .sjs 示例工作簿、图标、SVG 与 fonts.css
+│   ├── utils/spreadFont.js    # 统一 SpreadJS 画布字体并在字体加载后重绘
 │   └── views/
-│       ├── Home.vue           # Demo 入口页
-│       ├── CommonHeader.vue   # 顶部导航（葡萄城站点链接）
+│       ├── Home.vue           # Demo 入口页（汇总页）
+│       ├── SiteHeader.vue     # 官网通用头部，仅汇总页使用
 │       ├── DataValidation/    # index.vue + popup.vue
 │       ├── AuditTrail/
 │       ├── BatchExport/
@@ -79,6 +84,12 @@ http://localhost:5173/spreadjs/demos/lims/
 ├── article/                   # 配套系列文章（Markdown）
 └── temp/                      # 素材与截图（不参与构建）
 ```
+
+## 通用头部与字体
+
+- **通用头部**：仅 Demo 汇总页（`Home.vue`）渲染，`src/views/SiteHeader.vue` 直接复制自 `_shared/site-header/site-header.html`，样式整份引用 `public/site-header.css`，logo 为 `public/spjs_logo.png`。各 Demo 子页面保持全屏布局，不带头部。
+- **字体**：`src/assets/fonts.css` 通过字体 CDN 引入 Inter 400 / 600，中文按 `--font-sans` 字体栈回退；`src/utils/spreadFont.js` 把主题字体、单元格字体和 `.spjs` 模板中的显式字体统一到同一字体栈，并在 `document.fonts.ready` 后重绘画布。
+- 字体 CDN 有防盗链，localhost 下浏览器会因 CORS 回退到系统字体，属预期行为，需在正式域名复核一次。
 
 ## 各 Demo 实现要点
 
@@ -142,6 +153,7 @@ pnpm build
 ## 注意事项
 
 - 代码中的 `GC.Spread.Sheets.LicenseKey` 与 `Designer.LicenseKey` 为 **GrapeCity 内部试用授权**，对外使用请替换为自己的授权。
+- 字体 CDN（`gcdn-cdn.grapecity.com.cn`）有防盗链，本地 localhost 会回退系统字体；正式域名部署后需确认字体请求与画布字体正常。
 - `index.html` 内置了 Google Tag Manager（`GTM-WFNBSLH`）与 Google Analytics（`UA-98623245-5`），其他环境部署时请移除或替换。
 - `temp/`、`article/`、`dist/`、`.claude/` 已在 `.gitignore` 中忽略。
 

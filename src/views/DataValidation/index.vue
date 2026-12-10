@@ -31,6 +31,7 @@ import { markRaw } from "vue";
 
 import ValidationPopup from './popup.vue'
 import { startDataValidationGuide } from '../../guide'
+import { applySpreadFont } from '../../utils/spreadFont'
 import sjsUrl from "../../assets/dataValidation.sjs?url";
 GC.Spread.Common.CultureManager.culture("zh-cn")
 //Please provide valid license key.
@@ -94,8 +95,8 @@ export default {
       showPopup: false,
       config: config,
       styleInfo: {
-        height: "100vh",
-        width: "100vw"
+        height: "100%",
+        width: "100%"
       },
       spread: null,
       validationRules: {},  // keyed by cell reference string like "Sheet1!A3"
@@ -116,7 +117,9 @@ export default {
       designer.activeRibbonTab("customOperation")
       // 导入文件
       fetch(sjsUrl).then(res => res.blob()).then(blob => {
-        spread.open(blob)
+        spread.open(blob, () => {
+          applySpreadFont(spread)
+        })
       })
     },
     handleConfirm(formData) {

@@ -1,0 +1,32 @@
+/*
+  SpreadJS 官网通用头部 · v1.0
+  直接复制或整份引入，不要修改颜色、间距、字号和断点。
+  要求页面结构：
+    <body>
+      <header class="site-header"> ... </header>
+      <div class="app-body"> ...页面原有内容... </div>
+    </body>
+  并且 body 为纵向 flex、占满视口（见 preview.html）。
+*/
+.site-header,.site-header *{box-sizing:border-box}
+.app-body{display:flex;flex:1;min-height:0;min-width:0}
+.site-header{flex-shrink:0;display:flex;align-items:center;gap:28px;min-height:76px;padding:0 48px;background:#fff;border-bottom:1px solid #e8d9e1}
+.site-logo{display:flex;align-items:center;flex-shrink:0;text-decoration:none}
+.site-logo img{display:block;width:150px;height:auto}
+.site-nav{display:flex;align-items:center;justify-content:flex-end;gap:30px;min-width:0;margin-left:auto}
+.site-nav a{position:relative;padding:9px 0;color:#5a4652;font-size:14px;line-height:1.5;text-decoration:none;white-space:nowrap;transition:color .15s}
+.site-nav a::after{content:'';position:absolute;left:0;right:0;bottom:1px;height:2px;background:#941966;transform:scaleX(0);transform-origin:left;transition:transform .18s ease}
+.site-nav a:hover,.site-nav a.is-active{color:#941966}
+.site-nav a:hover::after,.site-nav a.is-active::after{transform:scaleX(1)}
+.site-nav a:focus-visible{outline:2px solid #941966;outline-offset:2px}
+.site-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.site-cta{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border:1px solid #c9aeba;border-radius:4px;color:#2c1b26;font-size:13px;line-height:1.4;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s,background-color .15s}
+.site-cta:hover{border-color:#941966;color:#941966;background:#f8ebf3}
+.site-cta.is-primary{background:#941966;border-color:#941966;color:#fff}
+.site-cta.is-primary:hover{background:#7d1455;border-color:#7d1455;color:#fff}
+.site-cta:focus-visible{outline:2px solid #941966;outline-offset:2px}
+@media (max-width:1100px){.site-header{padding:0 32px;gap:22px}.site-logo img{width:140px}.site-nav{gap:22px}.site-cta{padding:0 14px}}
+@media (max-width:1000px){.site-nav{display:none}}
+@media (max-width:760px){.site-header{min-height:64px;padding:0 20px;gap:12px}.site-logo img{width:128px}.site-actions{gap:8px}.site-cta{min-height:36px;padding:0 12px;font-size:12px}}
+@media (max-width:480px){.site-header{min-height:60px;padding:0 16px}.site-logo img{width:112px}.site-cta:not(.is-primary){display:none}.site-cta.is-primary{min-height:34px;padding:0 11px}}
+@media (prefers-reduced-motion:reduce){.site-nav a::after{transition:none}}

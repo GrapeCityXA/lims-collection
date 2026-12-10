@@ -261,7 +261,7 @@ export default {
 .batch-export {
   padding: 20px;
   background: #f5f6fa;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;

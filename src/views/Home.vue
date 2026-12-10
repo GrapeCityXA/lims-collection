@@ -1,26 +1,29 @@
 <template>
-  <CommonHeader />
-  <div class="home">
-    <header class="header">
-      <h1>LIMS Demo 汇总</h1>
-      <p class="subtitle">基于 SpreadJS 的实验室信息管理系统示例</p>
-    </header>
-    <div class="demo-grid">
-      <router-link v-for="demo in demos" :key="demo.path" :to="demo.path" class="demo-card" target="_blank">
-        <div class="demo-icon">{{ demo.icon }}</div>
-        <h2>{{ demo.title }}</h2>
-        <p>{{ demo.description }}</p>
-      </router-link>
+  <div class="home-page">
+    <SiteHeader />
+    <div class="home">
+      <header class="header">
+        <h1>LIMS Demo 汇总</h1>
+        <p class="subtitle">基于 SpreadJS 的实验室信息管理系统示例</p>
+      </header>
+      <div class="demo-grid">
+        <router-link v-for="demo in demos" :key="demo.path" :to="demo.path" class="demo-card" target="_blank">
+          <div class="demo-icon">{{ demo.icon }}</div>
+          <h2>{{ demo.title }}</h2>
+          <p>{{ demo.description }}</p>
+        </router-link>
+      </div>
     </div>
+    <GithubLink />
   </div>
-  <GithubLink />
 </template>
 
 <script>
-import CommonHeader from "./CommonHeader.vue"
+import SiteHeader from './SiteHeader.vue'
+
 export default {
   name: 'Home',
-  components: { CommonHeader },
+  components: { SiteHeader },
   data() {
     return {
       demos: [
@@ -67,8 +70,16 @@ export default {
 </script>
 
 <style scoped>
+.home-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .home {
-  min-height: calc(100vh - 100px);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   background: linear-gradient(180deg, #f0f4f8 0%, #e8edf3 100%);
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
   padding: 60px 24px;

@@ -90,6 +90,7 @@ import "@grapecity-software/spread-sheets-designer-resources-cn";
 import * as GCDesigner from "@grapecity-software/spread-sheets-designer";
 import { markRaw } from "vue";
 import { startAuditTrailGuide } from '../../guide'
+import { applySpreadFont } from '../../utils/spreadFont'
 import sjsUrl from "../../assets/opAudit.sjs?url";
 GC.Spread.Common.CultureManager.culture("zh-cn")
 //Please provide valid license key.
@@ -474,8 +475,8 @@ export default {
     return {
       config,
       styleInfo: {
-        height: "100vh",
-        width: "100vw",
+        height: "100%",
+        width: "100%",
       },
       spread: null,
       sidebarVisible: false,
@@ -542,6 +543,8 @@ export default {
 
       fetch(sjsUrl).then(res => res.blob()).then(blob => {
         spread.open(blob, () => {
+          // 先把画布字体与页面字体对齐，再记录初始快照，避免字体调整进入留痕
+          applySpreadFont(spread)
           this.initialSnapshot = spread.collaboration.toSnapshot();
           this.initialTime = formatTime(new Date());
 
@@ -712,8 +715,8 @@ export default {
 <style scoped>
 .demo-page {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 

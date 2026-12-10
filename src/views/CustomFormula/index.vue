@@ -31,6 +31,7 @@ import { markRaw } from "vue";
 
 import RoundingPopup from './popup.vue'
 import { startCustomFormulaGuide } from '../../guide'
+import { applySpreadFont } from '../../utils/spreadFont'
 import sjsUrl from "../../assets/customFormula.sjs?url";
 GC.Spread.Common.CultureManager.culture("zh-cn")
 //Please provide valid license key.
@@ -187,8 +188,8 @@ export default {
       showPopup: false,
       config: config,
       styleInfo: {
-        height: "100vh",
-        width: "100vw"
+        height: "100%",
+        width: "100%"
       },
       spread: null,
       roundingRules: {},   // keyed by cell reference string like "Sheet1!A3"
@@ -209,6 +210,7 @@ export default {
       designer.activeRibbonTab("customOperation")
       fetch(sjsUrl).then(res => res.blob()).then(blob => {
         spread.open(blob, ()=>{
+          applySpreadFont(spread)
           // Register custom rounding functions
           Object.values(RoundingFunctions).forEach(Fn => {
             spread.addCustomFunction(new Fn())
