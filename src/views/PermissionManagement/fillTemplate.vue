@@ -159,7 +159,6 @@ export default {
       this.loading = false
     },
     setPermissions() {
-      this.spread.suspendPaint()
       let sheet = this.spread.getActiveSheet()
       sheet.options.isProtected = true
       let usedRange = sheet.getUsedRange(GC.Spread.Sheets.UsedRangeType.tag)
@@ -172,6 +171,8 @@ export default {
       if (!usedRange.colCount || usedRange.colCount == -1) {
         usedRange.colCount = sheet.getColCount()
       }
+      
+      this.spread.suspendPaint()
       for (let r = usedRange.row; r < usedRange.row + usedRange.rowCount; r++) {
         for (let c = usedRange.col; c < usedRange.col + usedRange.colCount; c++) {
           let tag = sheet.getTag(r, c)

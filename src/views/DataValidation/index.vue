@@ -6,6 +6,7 @@
     </div>
     <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
     <ValidationPopup :visible="showPopup" :spread="spread" :initialData="currentRuleData" @close="showPopup = false" @confirm="handleConfirm" />
+    <GithubLink path="src/views/DataValidation" />
   </div>
 </template>
 

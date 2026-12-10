@@ -14,8 +14,8 @@
         <div class="header__links">
             <div class="site_hamburger-menu">
                 <a class="link" href="https://www.grapecity.com.cn/developer/spreadjs"> 产品首页 </a>
-                <a class="link" href="https://www.grapecity.com.cn/developer/spreadjs/demo"> 在线 Demo </a>
-                <a class="link select" href="https://demo.grapecity.com.cn/spreadjs/help/docs/"> 产品文档 </a>
+                <a class="link select" href="https://www.grapecity.com.cn/developer/spreadjs/demo"> 在线 Demo </a>
+                <a class="link" href="https://demo.grapecity.com.cn/spreadjs/help/docs/"> 产品文档 </a>
                 <a class="link" href="https://demo.grapecity.com.cn/spreadjs/help/api/"> API 参考 </a>
                 <a class="link" href="https://gcdn.grapecity.com.cn/showforum-230-1.html"> 技术社区 </a>
             </div>

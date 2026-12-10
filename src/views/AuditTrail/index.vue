@@ -66,6 +66,7 @@
         </div>
       </div>
     </transition>
+    <GithubLink path="src/views/AuditTrail" />
   </div>
 </template>
 

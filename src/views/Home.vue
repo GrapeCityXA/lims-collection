@@ -13,6 +13,7 @@
       </router-link>
     </div>
   </div>
+  <GithubLink />
 </template>
 
 <script>

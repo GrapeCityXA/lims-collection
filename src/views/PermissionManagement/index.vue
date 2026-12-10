@@ -132,6 +132,7 @@
         </div>
       </div>
     </Transition>
+    <GithubLink path="src/views/PermissionManagement" />
   </div>
 </template>
 

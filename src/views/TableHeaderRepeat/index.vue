@@ -48,6 +48,7 @@
       <div ref="designerHost" class="designer-host" :style="styleInfo"></div>
     </main>
     <button class="guide-float-btn" @click="handleStartGuide">使用引导</button>
+    <GithubLink path="src/views/TableHeaderRepeat" />
   </div>
 </template>
 
